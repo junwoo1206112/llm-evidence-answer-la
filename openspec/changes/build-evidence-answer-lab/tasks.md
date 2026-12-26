@@ -35,10 +35,10 @@
 
 ## Phase 4 — 평가
 
-- [ ] 잠긴 평가셋 실행 전 코드·자료·프롬프트·모델 버전과 수용 기준 기록.
-- [ ] 질문별 정답, 근거 위치, HOLD recall/precision, 과잉 HOLD, 시간·비용·실패 이유 계산.
-- [ ] 원시 사례와 보고서를 재실행해 숫자 일치 확인. 실패를 포함해 README에 제한 명시.
-- [ ] 검색 후보·설정·재시도·실패를 포함한 run manifest에서 보고서 재집계. 분모 0과 소표본 지표의 공개 규칙 확인.
+- [x] 잠긴 평가셋 실행 전 코드·자료·프롬프트·모델 버전과 수용 기준 기록. (`fixtures/eval_lock.json`, run manifest의 `code_sha256`·`dataset_manifest_sha256`·`prompt_sha256`·`model_version`, `docs/reviews/phase-4.md`)
+- [x] 질문별 정답, 근거 위치, HOLD recall/precision, 과잉 HOLD, 시간·비용·실패 이유 계산. (`app/evaluate.py`, `docs/reviews/phase-4.md` 지표표)
+- [x] 원시 사례와 보고서를 재실행해 숫자 일치 확인. 실패를 포함해 README에 제한 명시. (`tests/test_evaluation.py::test_report_metrics_are_recomputed_from_raw_cases`, `test_two_runs_are_deterministic_except_timing`, README 한계 절)
+- [x] 검색 후보·설정·재시도·실패를 포함한 run manifest에서 보고서 재집계. 분모 0과 소표본 지표의 공개 규칙 확인. (`tests/test_evaluation.py::test_empty_or_small_sample_fails_and_zero_denominator_is_na`, `manifest`의 search·retry_policy·failure_policy)
 
 ## Phase 5 — 제출물
 

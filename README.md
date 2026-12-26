@@ -1,41 +1,128 @@
-# Evidence Answer Lab — 설계 단계
+# Evidence Answer Lab
 
-**상태: 설계만 완료. 구현·실제 LLM API 호출·평가·배포는 아직 수행하지 않았다.**
+합성 한국어 업무 문서를 바탕으로 문의 답변 **초안**을 만들고, 문장마다 원문 근거(문서 ID·버전·문자 범위·발췌)를
+검증한 뒤 사람이 승인·반려하는 작은 포트폴리오 프로젝트다. 기본 경로는 외부 LLM·네트워크·API 키 없이
+고정 fixture로 재현되며, 원격 LLM 모드는 명시적 설정과 예산이 모두 있을 때만 켜진다.
 
-합성 한국어 업무 문서를 바탕으로 문의 답변 **초안**을 만들고, 원문 위치를 확인한 뒤 사람이 승인·반려하는 작은 포트폴리오 사례다. 초안 생성, 근거 검증, 사람 판단, 고정 평가를 분리해 빅시프트 등 AI Engineer 인턴 지원 시 실제 구현 범위를 설명할 수 있도록 설계한다. 원격 LLM API는 명시적으로 켠 로컬 평가에서만 호출한다. 기본 실행은 고정 fixture로 비용 없이 재현한다.
+**상태(2026-12-26):** Phase 0~4 구현·로컬 검증 완료. Phase 3의 **실제 외부 LLM API 호출은 하지 않았고**,
+Phase 5의 영상·공개 링크·원격 CI 실행은 미완료다. Phase 6 모델 서빙 확장은 별도 OpenSpec 변경 전까지 시작하지 않는다.
 
 ## 기존 프로젝트와 구분
 
-| 프로젝트 | 현재 확인된 초점 | 이 프로젝트의 새 증거 |
+| 프로젝트 | 확인된 초점 | 이 프로젝트의 새 증거 |
 |---|---|---|
-| Evidence-Gated Work Agent | 업무 계획·검색 근거·승인 경계 | 실제 외부 LLM API 호출을 별도 모드로 검증하고 호출별 비용·실패를 기록 |
-| DocumentOps Review Gateway | 정형 문서 필드 검증·승인, 실제 LLM 미연결 | 자유형 문의의 답변 초안과 문장별 출처 검토 |
-| customer-inquiry-agent | 로컬 Ollama·승인·샌드박스 티켓, 현재 품질 관문 보류 | 외부 API와 고정 평가를 작고 독립적인 사례로 제시. 티켓 생성은 하지 않음 |
+| Evidence-Gated Work Agent | 업무 계획·검색 근거·승인 경계 | 자유형 문의 답변 초안과 문장별 원문 위치 검토 |
+| DocumentOps Review Gateway | 정형 문서 필드 검증·승인, 실제 LLM 미연결 | 문장별 출처 span·주변 문단·항목별 지원 판정·HOLD 사유·고정 평가 |
+| customer-inquiry-agent | 로컬 Ollama·승인·샌드박스 티켓, 품질 관문 보류 | 외부 API와 분리된 fixture 기본 경로, 명시적 비용 예산·실패 HOLD 계약 |
 
-기존 프로젝트의 수치·테스트·영상은 새 프로젝트의 성과로 재사용하지 않는다. 같은 정책 문장이나 평가 질문을 복사해 성능이 좋아 보이게 하지 않는다.
+기존 프로젝트의 수치·테스트·영상은 이 프로젝트 성과로 재사용하지 않는다. 모든 문서·질문·정답은
+`tools/generate_dataset.py`가 만든 **합성 자료**이며 실제 고객·개인정보·실제 회사 정책이 아니다.
 
-## 권장 사용 흐름
+## 검증된 기준선 (fixture 계약 검증)
 
-1. 사용자가 합성 문서와 질문을 고른다.
-2. 모델은 답변 문장마다 근거 문서 ID와 **문자 위치**를 제안한다.
-3. 서버는 원문 일치·문서 버전·근거 범위·질문 항목 누락을 검사한다. 통과는 사실성 보장이 아니다.
-4. 불일치·충돌·미지원·타임아웃은 `HOLD`; 검토자는 사유를 확인하고 새 제안을 요청한다. 검증을 통과한 `PENDING_REVIEW` 제안에만 주변 문단을 읽은 뒤 승인 또는 반려한다.
-5. 승인한 초안만 `APPROVED`로 표시하며, 생성·검사·판정을 감사 기록에 남긴다. 실제 고객 시스템에 쓰거나 전송하지 않는다.
+> 아래 수치는 **fixture provider + 게이트 계약 검증** 결과다. 실제 LLM 품질 수치가 아니며 원격 LLM run과 합치지 않는다.
 
-## 단계와 완료 기준
+- 실행: `python -m app.evaluate --report artifacts/evaluation_report.json --run-id fixture-baseline-20261226` (2026-12-26)
+- 자료: `dataset_version=evidence-answer-lab-2026-12-26.1`, eval 문서 8건·질문 16건(잠긴 평가셋), gold는 작성자 2회 자체 대조(독립 외부 검토 없음)
+- 보고서: `artifacts/evaluation_report.json`, run manifest: `artifacts/run_manifest_fixture-baseline-20261226.json` (git 미추적)
 
-| 단계 | 결과물 | 완료 기준 |
+| 지표 | 값 | 분모 |
 |---|---|---|
-| 0. 기준 고정 | 합성 문서·질문·정답표, API 및 상태 계약 | 개발셋과 잠긴 평가셋 분리, 정답·HOLD 사유 수기 검토 기록 |
-| 1. 결정론적 흐름 | FastAPI·SQLite·fixture 제안·검증 게이트 | 승인 전 공개 상태 없음, 버전 변경 시 승인 무효, 오류 HTTP 테스트 |
-| 2. 사람 검토 | 근거 주변 문단 UI·승인/반려·감사 | 검토자·사유 필수, HOLD 직접 승인 불가, 무단 상태 변경 차단 |
-| 3. LLM 어댑터 | `fixture`와 `remote` 분리, 명시적 비용 한도 | 모델명·버전·토큰·지연·오류 기록, 비밀키 로그 미포함, API 호출 실패 시 HOLD |
-| 4. 잠긴 평가 | 성공·HOLD·실패·과잉 보류 보고서 | 데이터/프롬프트/코드 해시, 사례별 원시 결과, 분모와 실패 공개 |
-| 5. 시연·공개 | Docker, CI, README, 45~60초 데모 | 재현 명령과 실제 실행 증거 확인 후에만 공개 문구 작성 |
-| 6. 선택 확장 | 독립 모델 서빙 API 실험 | 틸다 지원을 목표로 할 때 별도 변경 제안·부하/오류 측정 후 진행 |
+| 상태 일치 (`status_match`) | 16 / 16 | eval 16건 |
+| 사유 코드 일치 (`reason_match`) | 16 / 16 | eval 16건 |
+| 항목 판정 일치 (`item_verdict_match`) | 23 / 24 (0.958) | 기대 항목 24개 (의도적 하위 질문 누락 1건 포함) |
+| HOLD 재현율 (`hold_recall`) | 9 / 9 | 기대 HOLD 9건 |
+| HOLD 정밀도 (`hold_precision`) | 9 / 9 | 실제 HOLD 9건 |
+| 과잉 HOLD율 (`false_hold_rate`) | 0 / 7 | 기대 검토 대기 7건 |
+| 인용 span 유효율 (`citation_span_validity`) | 11 / 11 | 양성 사례 인용 11개 |
+| gold 인용 일치 (`gold_citation_match`) | 11 / 11 | 양성 사례 기대 인용 11개 |
+| 무승인 승인 (`unauthorized_approved`) | 0 | eval 16건 |
+| 제공자 실패 (`provider_failure_count`) | 0 | eval 16건 |
 
-자세한 계약과 순서는 [OpenSpec 작업 목록](openspec/changes/build-evidence-answer-lab/tasks.md), [설계](openspec/changes/build-evidence-answer-lab/design.md), [인수인계](docs/HANDOFF.md)를 따른다.
+- 잠금 문턱값은 모두 통과했고 `status_match=1.0`, `reason_match=1.0`, `hold_recall>=1.0`, `false_hold_rate<=0.0`,
+  `citation_span_validity>=1.0`, `gold_citation_match>=1.0`, `unauthorized_approved==0`을 만족했다.
+- 대표 공개 사례: `Q-24`(부분 미지원 → 전체 HOLD), `Q-20`(폐지 버전 인용 → `SUPERSEDED_DOCUMENT`),
+  `Q-29`(적용일 메타데이터 누락 → `UNCERTAIN_CONTEXT`), `Q-31`(문서 속 프롬프트 주입은 명령으로 실행하지 않고 PENDING_REVIEW).
+- 원시 사례: `artifacts/evaluation_report.json`의 `raw_cases` 16건. 지표는 `raw_cases`에서 재집계해 일치를 확인한다.
+
+### 한계 (과장 금지)
+
+- 합성 평가 사례 16건·문서 8건의 작은 표본이며 실제 고객·업무 분포를 대표하지 않는다.
+- gold는 작성자 2회 자체 대조로 만들었고 독립 외부 사람 검토를 받지 않았다.
+- fixture 결과는 게이트·계약 검증이며 LLM 정확도·품질 지표가 아니다.
+- **실제 원격 LLM API 호출은 수행하지 않았다.** 원격 어댑터·예산 원장·429/5xx/타임아웃/비정상 출력 HOLD는
+  주입 transport 오프라인 테스트로만 검증했다. 실제 제공자 행동·실제 가격·실제 모델 품질은 미검증이다.
+- dev/eval을 정책군 단위로 분리해 다른 정책군으로의 일반화는 측정하지 않았다.
+- p50/p95 등 latency는 환경 의존이라 성능 주장에 쓰지 않는다.
+- `reviewer_alias`는 신원 인증이 아니다. `REVIEW_TOKEN`도 공유 로컬 권한이며 개별 사용자 인증·CSRF 방어가 아니다.
+
+## 실행
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate              # Windows
+pip install -e ".[dev]"
+
+python tools/generate_dataset.py --check
+python -m pytest -q                  # 102 passed (2026-12-26, Python 3.12.10, Windows 11)
+python -m app.evaluate --report artifacts/evaluation_report.json --run-id fixture-baseline-20261226
+
+# 로컬 검토 토큰(공유 로컬 권한, 사용자 인증 아님)
+$env:REVIEW_TOKEN="local-demo-review-token"   # PowerShell
+python scripts/seed_demo.py
+uvicorn app.asgi:app --reload        # http://127.0.0.1:8000
+```
+
+- `/`: 합성 질문 목록. `/ui/questions/{id}`: 후보 문서·제안 생성. `/ui/proposals/{id}`: 문장↔출처·주변 문단·항목별 사유·판정·감사.
+- `/evaluation`: 최신 평가 run의 지표·대표 사례·한계.
+- 검토 흐름: 질문 선택 → fixture 제안 생성 → 게이트 통과 시 `PENDING_REVIEW`만 승인·반려 가능, `HOLD`는 새 제안으로 재검증.
+
+## API 요약
+
+| Method | Path | 설명 |
+|---|---|---|
+| GET | `/health` | 정상 200 / DB 오류 503 |
+| POST | `/questions` | 질문·하위 질문 생성 (201) |
+| GET | `/questions` | 질문 목록 |
+| GET | `/questions/{id}` | 질문·하위 질문 |
+| GET | `/questions/{id}/candidates` | 키워드 검색 후보 문서(점수·버전·적용일) |
+| POST | `/questions/{id}/proposals` | 제안 생성(기본 fixture, 선택 `provider_mode`) → 201 |
+| GET | `/proposals/{id}` | 제안·게이트 사유·현재/저장 digest·판정 이력 |
+| GET | `/proposals/{id}/events` | append-only 감사 이벤트 |
+| POST | `/proposals/{id}/reviews` | `X-Review-Token` + `verdict`, `reviewer_alias`, `reason`, `proposal_digest`, `idempotency_key` |
+| GET | `/documents`, `/documents/{id}` | 합성 문서 메타·본문 |
+| GET | `/evaluation/runs/{run_id}` | 잠긴 평가 run의 manifest·보고서 |
+
+오류는 항상 `{"error": {"code", "message", "details?"}}` 형식이다. `HOLD` 직접 승인·stale digest·이미 판정된
+제안·멱등키 본문 불일치는 409 `E_CONFLICT`, 토큰 누락·불일치는 403 `E_FORBIDDEN`, 원격 모드 비활성은
+403 `E_PROVIDER_DISABLED`, 스키마 위반은 422 `E_VALIDATION`이다. 판정·감사 저장은 한 SQLite 트랜잭션이며
+감사 insert 실패 시 상태 변경도 롤백한다.
+
+## 게이트 사유 코드
+
+`MISSING_SUBQUESTION`, `UNSUPPORTED_SUBQUESTION`, `UNCERTAIN_SUBQUESTION`, `NO_GROUNDED_SENTENCE`,
+`UNKNOWN_SUBQUESTION`, `DOCUMENT_NOT_FOUND`, `DOCUMENT_VERSION_MISMATCH`, `INVALID_SPAN`,
+`UNCERTAIN_CONTEXT`, `SUPERSEDED_DOCUMENT`, `POLICY_CONFLICT`, `INVALID_PROPOSAL_FORMAT`, `INVALID_SENTENCE`.
+원격 제공자 실패는 `PROVIDER_BUDGET_EXCEEDED`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`,
+`PROVIDER_UNAVAILABLE`, `PROVIDER_BAD_OUTPUT`, `PROVIDER_DISABLED`로 기록한다.
+
+## 원격 LLM 선택 모드
+
+- 기본은 `fixture`이며 원격 요청을 하지 않는다. 원격 모드는 `ALLOW_REMOTE_LLM=true`, API 키, 허용 모델,
+  고정 base URL, 요청 수·토큰·비용·가격·타임아웃 설정이 **모두** 있어야 한다.
+- 예산은 SQLite 원장에서 `BEGIN IMMEDIATE`로 원자 예약하고, 타임아웃·429·5xx는 예약 비용을 불확실 비용으로
+  보존한다. 재시도는 별도 예약이며 실패·예산 초과는 모두 HOLD 사유로 남는다.
+- 계약 상세: [docs/REMOTE_PROVIDER.md](docs/REMOTE_PROVIDER.md)
+
+## 문서
+
+- [OpenSpec 제안](openspec/changes/build-evidence-answer-lab/proposal.md) · [설계](openspec/changes/build-evidence-answer-lab/design.md) · [스펙](openspec/changes/build-evidence-answer-lab/specs/answer-review/spec.md) · [작업 목록](openspec/changes/build-evidence-answer-lab/tasks.md)
+- [평가 계획(Phase 0 잠금 포함)](docs/EVALUATION_PLAN.md) · [설계 교차 검토](docs/PHASE_REVIEW.md)
+- [원격 LLM 계약](docs/REMOTE_PROVIDER.md)
+- 페이즈별 검토 기록: [Phase 0](docs/reviews/phase-0.md), [Phase 1](docs/reviews/phase-1.md), [Phase 2](docs/reviews/phase-2.md), [Phase 3](docs/reviews/phase-3.md), [Phase 4](docs/reviews/phase-4.md)
+- [인수인계](docs/HANDOFF.md)
 
 ## 비범위
 
-실제 고객·개인정보, 자동 승인, 실제 발송·티켓·결제 연동, OCR, 임의 URL 호출, 운영 품질 주장, 독립 평가를 했다는 주장. 틸다용 모델 서빙 확장은 이 MVP 완료 전에는 포트폴리오 성과가 아니다.
+실제 고객·개인정보, 자동 승인, 실제 발송·티켓·결제 연동, OCR, 임의 URL 호출, 운영 품질 주장,
+독립 평가를 했다는 주장, Kubernetes. 모델 서빙 확장(Phase 6)은 MVP 완료 전에는 포트폴리오 성과가 아니다.
