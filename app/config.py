@@ -70,6 +70,8 @@ class Settings:
     remote_api_base: str = "https://api.openai.com/v1"
     remote_max_requests: int = 0
     remote_max_tokens_per_request: int = 0
+    remote_max_input_bytes: int = 0
+    remote_max_concurrent_requests: int = 0
     remote_max_estimated_cost_usd: float = 0.0
     remote_timeout_seconds: float = 20.0
     remote_price_input_per_million_usd: float = 0.0
@@ -91,6 +93,8 @@ class Settings:
             or "https://api.openai.com/v1",
             remote_max_requests=_env_int("REMOTE_MAX_REQUESTS_PER_RUN", 0),
             remote_max_tokens_per_request=_env_int("REMOTE_MAX_TOKENS_PER_REQUEST", 0),
+            remote_max_input_bytes=_env_int("REMOTE_MAX_INPUT_BYTES", 0),
+            remote_max_concurrent_requests=_env_int("REMOTE_MAX_CONCURRENT_REQUESTS", 0),
             remote_max_estimated_cost_usd=_env_float("REMOTE_MAX_ESTIMATED_COST_USD", 0.0),
             remote_timeout_seconds=_env_float("REMOTE_TIMEOUT_SECONDS", 20.0),
             remote_price_input_per_million_usd=_env_float("REMOTE_PRICE_INPUT_USD_PER_M", 0.0),

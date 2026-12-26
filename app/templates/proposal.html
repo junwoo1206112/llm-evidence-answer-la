@@ -10,7 +10,13 @@
     <span class="badge status-{{ detail.status }}">{{ detail.status|status_label }}</span>
     <span>{{ detail.provider_mode }} · <span class="mono">{{ detail.model_id }} {{ detail.model_version }}</span></span>
     <span class="mono">digest {{ detail.digest[:16] }}…</span>
-    <span>비용 ${{ "%.4f"|format(detail.estimated_cost_usd) }}</span>
+    {% if detail.cost_accounting.status == "uncertain" %}
+    <span>청구 미확정 · 예산 반영액 ${{ "%.6f"|format(detail.cost_accounting.accounted_cost_usd) }}</span>
+    {% elif detail.cost_accounting.status == "not_sent" %}
+    <span>원격 호출 전 중단 · 청구 없음</span>
+    {% else %}
+    <span>비용 ${{ "%.6f"|format(detail.estimated_cost_usd) }}</span>
+    {% endif %}
     <span>{{ detail.latency_ms }} ms</span>
   </p>
 </section>

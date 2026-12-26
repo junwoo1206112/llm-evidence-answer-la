@@ -164,6 +164,26 @@ def test_ui_review_rejects_stale_digest_and_rerenders_fresh_digest(
     assert detail["reviews"] == []
 
 
+def test_ui_review_error_preserves_non_secret_inputs(seeded_client: TestClient) -> None:
+    proposal = create_proposal(seeded_client, "Q-01")
+    response = seeded_client.post(
+        f"/ui/proposals/{proposal['id']}/review",
+        data={
+            "verdict": "REJECT",
+            "reviewer_alias": "reviewer-a",
+            "reason": "주변 문맥 불일치",
+            "proposal_digest": proposal["digest"],
+            "idempotency_key": "ui-preserve",
+            "review_token": "wrong-token",
+        },
+    )
+    assert response.status_code == 403
+    assert 'value="reviewer-a"' in response.text
+    assert "주변 문맥 불일치</textarea>" in response.text
+    assert 'value="REJECT" selected' in response.text
+    assert "wrong-token" not in response.text
+
+
 def test_question_text_is_escaped_in_pages(seeded_client: TestClient) -> None:
     created = seeded_client.post(
         "/questions",

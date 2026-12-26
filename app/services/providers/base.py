@@ -13,6 +13,9 @@ class ProviderError(Exception):
         super().__init__(message)
         self.kind = kind
         self.message = message
+        self.cost_status = "not_sent"
+        self.accounted_cost_micros = 0
+        self.budget_run_id: str | None = None
 
 
 @dataclass

@@ -18,7 +18,12 @@ from pathlib import Path
 from typing import Any
 
 from app.config import Settings
-from app.services.budget import BudgetExceeded, BudgetLedger, estimate_request_cost_micros
+from app.services.budget import (
+    BudgetExceeded,
+    BudgetLedger,
+    Reservation,
+    estimate_request_cost_micros,
+)
 from app.services.providers.base import ProposalDraft, ProviderError
 
 ALLOWED_REMOTE_BASE_URLS = frozenset({"https://api.openai.com/v1"})
@@ -94,6 +99,10 @@ class RemoteProvider:
             raise ValueError("원격 요청 수 예산이 설정되지 않았습니다.")
         if settings.remote_max_tokens_per_request <= 0:
             raise ValueError("요청당 토큰 상한이 설정되지 않았습니다.")
+        if settings.remote_max_input_bytes <= 0:
+            raise ValueError("원격 입력 바이트 상한이 설정되지 않았습니다.")
+        if settings.remote_max_concurrent_requests <= 0:
+            raise ValueError("원격 동시 요청 상한이 설정되지 않았습니다.")
         if settings.remote_max_estimated_cost_usd <= 0:
             raise ValueError("원격 비용 예산이 설정되지 않았습니다.")
         if (
@@ -109,16 +118,20 @@ class RemoteProvider:
         return int(round(self.settings.remote_max_estimated_cost_usd * 1_000_000))
 
     def _estimate_request_cost_micros(self, request_body: dict[str, Any]) -> int:
-        input_bytes = 0
-        for message in request_body.get("messages", []):
-            content = message.get("content") if isinstance(message, dict) else ""
-            if isinstance(content, str):
-                input_bytes += len(content.encode("utf-8"))
+        input_bytes = self._input_bytes(request_body)
         return estimate_request_cost_micros(
             max_tokens_per_request=self.settings.remote_max_tokens_per_request,
             price_input_per_million_usd=self.settings.remote_price_input_per_million_usd,
             price_output_per_million_usd=self.settings.remote_price_output_per_million_usd,
             input_bytes=input_bytes,
+        )
+
+    @staticmethod
+    def _input_bytes(request_body: dict[str, Any]) -> int:
+        return sum(
+            len(message["content"].encode("utf-8"))
+            for message in request_body.get("messages", [])
+            if isinstance(message, dict) and isinstance(message.get("content"), str)
         )
 
     def _prompt_template(self) -> str:
@@ -199,6 +212,8 @@ class RemoteProvider:
             raise ProviderError(
                 "bad_output", "원격 요청을 준비하지 못했습니다(프롬프트·후보 문서 확인)."
             ) from exc
+        if self._input_bytes(request_body) > self.settings.remote_max_input_bytes:
+            raise ProviderError("input_limit", "원격 입력 바이트 상한을 초과했습니다.")
         self.ledger.ensure_budget(
             budget_run_id,
             max_requests=self.settings.remote_max_requests,
@@ -206,9 +221,32 @@ class RemoteProvider:
         )
         reservation_cost_micros = self._estimate_request_cost_micros(request_body)
         try:
-            reservation = self.ledger.reserve(budget_run_id, reservation_cost_micros)
+            reservation = self.ledger.reserve(
+                budget_run_id,
+                reservation_cost_micros,
+                max_concurrent_requests=self.settings.remote_max_concurrent_requests,
+            )
         except BudgetExceeded as exc:
-            raise ProviderError("budget_exceeded", str(exc)) from exc
+            raise ProviderError(exc.kind, str(exc)) from exc
+
+        try:
+            return self._complete_reserved(request_body, reservation)
+        except ProviderError as exc:
+            exc.cost_status = "uncertain"
+            exc.accounted_cost_micros = exc.accounted_cost_micros or reservation.cost_micros
+            exc.budget_run_id = budget_run_id
+            raise
+        except Exception as exc:  # noqa: BLE001 - 예약 이후 예상치 못한 오류도 청구 미확정
+            self.ledger.settle(reservation, outcome="uncertain")
+            error = ProviderError("unavailable", "원격 제공자 처리 중 오류가 발생했습니다.")
+            error.cost_status = "uncertain"
+            error.accounted_cost_micros = reservation.cost_micros
+            error.budget_run_id = budget_run_id
+            raise error from exc
+
+    def _complete_reserved(
+        self, request_body: dict[str, Any], reservation: Reservation
+    ) -> ProposalDraft:
 
         url = f"{self.settings.remote_api_base.rstrip('/')}/chat/completions"
         headers = {
@@ -317,9 +355,11 @@ class RemoteProvider:
                 reservation, outcome="committed", actual_cost_micros=actual_cost_micros
             )
         except BudgetExceeded as exc:
-            raise ProviderError(
+            error = ProviderError(
                 "budget_exceeded", "실제 원격 비용이 예산 한도를 초과해 결과를 버리고 HOLD합니다."
-            ) from exc
+            )
+            error.accounted_cost_micros = exc.actual_cost_micros
+            raise error from exc
         return ProposalDraft(
             payload={"answer_sentences": sentences, "item_judgments": judgments},
             provider_mode="remote",

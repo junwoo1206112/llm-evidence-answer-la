@@ -462,6 +462,11 @@ class ReviewService:
         reason_list = [
             {"code": code, "message": exc.message, "subquestion_id": None, "sentence_index": None}
         ]
+        accounting = {
+            "status": exc.cost_status,
+            "accounted_cost_usd": exc.accounted_cost_micros / 1_000_000,
+            "budget_run_id": exc.budget_run_id,
+        }
         with self.db.write() as connection:
             connection.execute(
                 """
@@ -469,7 +474,7 @@ class ReviewService:
                     id, question_id, provider_mode, model_id, model_version, payload_json,
                     status, reasons_json, input_digest, document_digest, digest,
                     token_usage_json, estimated_cost_usd, latency_ms, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, 'HOLD', ?, ?, ?, ?, '{}', 0.0, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, 'HOLD', ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     proposal_id,
@@ -482,6 +487,8 @@ class ReviewService:
                     digest_info["input_digest"],
                     digest_info["document_digest"],
                     digest_info["proposal_digest"],
+                    json.dumps({"_accounting": accounting}, ensure_ascii=False),
+                    accounting["accounted_cost_usd"],
                     round(latency_ms, 3),
                     now,
                 ),
@@ -543,7 +550,19 @@ class ReviewService:
             "digest": current_digest,
             "stored_digest": row["digest"],
             "digest_stale": current_digest != row["digest"],
-            "token_usage": _json_loads(row["token_usage_json"], {}),
+            "token_usage": {
+                key: value
+                for key, value in _json_loads(row["token_usage_json"], {}).items()
+                if key != "_accounting"
+            },
+            "cost_accounting": _json_loads(row["token_usage_json"], {}).get(
+                "_accounting",
+                {
+                    "status": "committed" if row["provider_mode"] == "remote" else "not_applicable",
+                    "accounted_cost_usd": row["estimated_cost_usd"],
+                    "budget_run_id": None,
+                },
+            ),
             "estimated_cost_usd": row["estimated_cost_usd"],
             "latency_ms": row["latency_ms"],
             "created_at": row["created_at"],

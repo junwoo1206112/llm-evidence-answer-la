@@ -35,7 +35,10 @@
 
 ## Phase 3-후속 — 원격 평가 run (미완료)
 
+- [ ] 입력 크기 상한·동시 전송 슬롯을 구현하고 오프라인 transport 테스트로 검증. 출력 토큰 상한과 구분해 기록.
+- [ ] 원격 실패 제안에 예약 비용과 청구 미확정 상태를 표시하고, 원장·run 합계와 일치하는지 검증.
 - [ ] 원격 LLM 평가 runner와 fixture와 분리된 원격 평가 run manifest(`provider_mode=remote`, 모델·토큰·비용·예산 기록) 구현·검증. (**미구현**: 현재 평가 CLI는 fixture 전용이며 원격 제안 저장만 `provider_mode`로 분리)
+- [ ] 소표본 원격 run의 사례 ID·가격 출처·사전 예산·원시 실패를 기록하고, 최소 분모 미달의 품질 합격 여부를 N/A로 검증.
 
 ## Phase 4 — 평가
 
@@ -43,6 +46,7 @@
 - [x] 질문별 정답, 근거 위치, HOLD recall/precision, 과잉 HOLD, 시간·비용·실패 이유 계산. (`app/evaluate.py`, `docs/reviews/phase-4.md` 지표표)
 - [x] 원시 사례와 보고서를 재실행해 숫자 일치 확인. 실패를 포함해 README에 제한 명시. (`tests/test_evaluation.py::test_report_metrics_are_recomputed_from_raw_cases`, `test_two_runs_are_deterministic_except_timing`, README 한계 절)
 - [x] 검색 후보·설정·재시도·실패를 포함한 run manifest에서 보고서 재집계. 분모 0과 소표본 지표의 공개 규칙 확인. (`tests/test_evaluation.py::test_empty_or_small_sample_fails_and_zero_denominator_is_na`, `manifest`의 search·retry_policy·failure_policy)
+- [ ] 현재 코드·의존성·실행 환경 식별자와 원시 결과의 보관 위치를 기록. 동일 집계 함수 재호출을 독립 검증으로 표현하지 않음.
 
 ## Phase 5 — 제출물
 

@@ -21,6 +21,17 @@ Phase 6 모델 서빙 확장은 별도 OpenSpec 변경 전까지 시작하지 �
 
 ## 검증된 기준선 (fixture 계약 검증)
 
+현재 작업 트리의 별도 로컬 확인: `python -m pytest -q --tb=short` → 109 passed,
+`python -m app.evaluate --report artifacts/evaluation_report_current.json --run-id fixture-current-review` →
+fixture 16건 `passed=True`, `status_match=1.0`, `reason_match=1.0`, `hold_recall=9/9`.
+이 결과는 아래의 `fixture-baseline-20261226`과 다른 코드 상태이며 실제 원격 LLM 검증이 아니다.
+
+후속 원격 경계 작업 트리: 오프라인 transport 테스트를 포함한 112건 테스트를 수집·실행했고,
+`fixture-remote-boundary-check` 평가 16건은 별도 run에서 `passed=True`였다. 실제 원격 호출은 없다.
+
+원격 소표본 runner 후속: 117건 테스트를 수집·통과했고, 별도 `fixture-runner-check` 16건은 `passed=True`였다.
+원격 runner는 주입 transport로만 검증했고 실제 외부 API 호출은 하지 않았다.
+
 > 아래 수치는 **fixture provider + 게이트 계약 검증** 결과다. 실제 LLM 품질 수치가 아니며 원격 LLM run과 합치지 않는다.
 
 - 실행: `python -m app.evaluate --report artifacts/evaluation_report.json --run-id fixture-baseline-20261226` (2026-12-26)
@@ -51,8 +62,7 @@ Phase 6 모델 서빙 확장은 별도 OpenSpec 변경 전까지 시작하지 �
 - 합성 평가 사례 16건·문서 8건의 작은 표본이며 실제 고객·업무 분포를 대표하지 않는다.
 - gold는 작성자 2회 자체 대조로 만들었고 독립 외부 사람 검토를 받지 않았다.
 - fixture 결과는 게이트·계약 검증이며 LLM 정확도·품질 지표가 아니다.
-- **실제 원격 LLM API 호출은 수행하지 않았고 원격 평가 runner도 아직 구현하지 않았다.** 원격 제안 저장만
-  `provider_mode`로 분리된다. 원격 어댑터·예산 원장·429/5xx/타임아웃/비정상 출력 HOLD는 주입 transport 오프라인
+- **실제 원격 LLM API 호출은 수행하지 않았다.** 원격 소표본 runner는 구현되어 주입 transport로만 검증했다. 원격 어댑터·예산 원장·429/5xx/타임아웃/비정상 출력 HOLD는 주입 transport 오프라인
   테스트로만 검증했으며 실제 제공자 행동·가격·모델 품질은 미검증이다.
 - fixture 평가 보고서의 `safety_gates_measured`는 `unauthorized_approved`만 측정한다. `stale_digest_approved`와
   `key_exposure`는 이 run에서 측정하지 않으며 Phase 1/3 계약 테스트로 검증한다. `unauthorized_approved=0`도 평가 run이
@@ -112,6 +122,7 @@ JSON API 오류는 항상 `{"error": {"code", "message", "details?"}}` 형식이
 `UNCERTAIN_CONTEXT`, `SUPERSEDED_DOCUMENT`, `POLICY_CONFLICT`, `INVALID_PROPOSAL_FORMAT`, `INVALID_SENTENCE`.
 원격 제공자 실패는 `PROVIDER_BUDGET_EXCEEDED`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`,
 `PROVIDER_UNAVAILABLE`, `PROVIDER_BAD_OUTPUT`, `PROVIDER_DISABLED`로 기록한다.
+입력 초과와 동시 요청 초과는 `PROVIDER_INPUT_LIMIT`, `PROVIDER_CONCURRENCY_LIMIT`로 기록한다.
 
 ## Docker·CI·공개 상태
 
@@ -133,18 +144,21 @@ docker compose down
 - 기본은 `fixture`이며 원격 요청을 하지 않는다. 원격 모드는 `ALLOW_REMOTE_LLM=true`, API 키, 허용 모델,
   고정 base URL, 요청 수·토큰·비용·가격·타임아웃 설정이 **모두** 있어야 한다.
 - 원격 제안 생성은 비용이 발생할 수 있으므로 `X-Review-Token`(UI는 검토 토큰 입력)이 필요하다. fixture 제안 생성은 토큰 없이 가능하다.
+- `REMOTE_MAX_INPUT_BYTES`는 system/user 메시지 본문의 UTF-8 바이트 합계 상한, `REMOTE_MAX_CONCURRENT_REQUESTS`는 예산 원장의 동시 예약 상한이다. 출력 토큰 상한과 별개로 검사한다.
+- 예약 후 실패한 제안은 청구 미확정 상태와 원장에 반영된 비용을 표시한다. 전송 전 입력·동시성 차단은 비용 0으로 구분한다.
 - 브라우저 상태 변경 요청은 `Origin`·`Sec-Fetch-Site` 검사로 교차 출처 폼 전송을 403으로 거부한다. 이는 로컬 토큰·CSRF 토큰 기반 개별 사용자 인증을 대체하지 않는다.
 - 예산은 SQLite 원장에서 `BEGIN IMMEDIATE`로 원자 예약하고, 타임아웃·429·5xx는 예약 비용을 불확실 비용으로
   보존한다. 예약은 요청 프롬프트 UTF-8 바이트 수(입력 토큰 보수적 상한)와 출력 `max_tokens`를 합산해 계산한다.
   응답 `usage`가 없거나 비정상이면 `PROVIDER_BAD_OUTPUT` HOLD이며, 정산 비용이 한도를 넘으면 결과를 커밋하지 않고
   실제 비용을 불확실 비용으로 기록한 뒤 `PROVIDER_BUDGET_EXCEEDED` HOLD로 끝낸다.
 - 계약 상세: [docs/REMOTE_PROVIDER.md](docs/REMOTE_PROVIDER.md)
+- 원격 소표본 runner: `python -m app.evaluate_remote --run-id remote-<고유값> --case-id Q-17 --case-id Q-18 --price-source-url <실행 당일 확인한 제공자 가격 URL>`. `REVIEW_TOKEN`, 원격 활성화·키·모델, 요청·입력·출력·동시성·비용 상한과 가격 환경 변수가 모두 필요하다. 최대 요청 수가 선택 사례 수보다 작으면 시작 전에 거부한다. 소표본 결과의 품질 관문은 N/A이며 fixture와 별도 run에 저장한다.
 
 ## 문서
 
 - [OpenSpec 제안](openspec/changes/build-evidence-answer-lab/proposal.md) · [설계](openspec/changes/build-evidence-answer-lab/design.md) · [스펙](openspec/changes/build-evidence-answer-lab/specs/answer-review/spec.md) · [작업 목록](openspec/changes/build-evidence-answer-lab/tasks.md)
 - [평가 계획(Phase 0 잠금 포함)](docs/EVALUATION_PLAN.md) · [설계 교차 검토](docs/PHASE_REVIEW.md)
-- [원격 LLM 계약](docs/REMOTE_PROVIDER.md)
+- [원격 LLM 계약](docs/REMOTE_PROVIDER.md) · [원격 runner 후속 증거](docs/reviews/remote-runner-followup.md)
 - 페이즈별 검토 기록: [Phase 0](docs/reviews/phase-0.md), [Phase 1](docs/reviews/phase-1.md), [Phase 2](docs/reviews/phase-2.md), [Phase 3](docs/reviews/phase-3.md), [Phase 4](docs/reviews/phase-4.md), [Phase 5](docs/reviews/phase-5.md), [최종 A/B/C 교차 검증](docs/reviews/final-cross-review.md)
 - [인수인계](docs/HANDOFF.md)
 

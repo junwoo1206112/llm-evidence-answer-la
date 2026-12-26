@@ -12,6 +12,11 @@ from app.db import Database
 class BudgetExceeded(Exception):
     """예약 한도를 넘으면 외부 호출 없이 HOLD한다."""
 
+    def __init__(self, message: str, *, kind: str = "budget_exceeded") -> None:
+        super().__init__(message)
+        self.kind = kind
+        self.actual_cost_micros = 0
+
 
 @dataclass(frozen=True)
 class Reservation:
@@ -36,11 +41,22 @@ class BudgetLedger:
                 (run_id, max_requests, max_cost_micros),
             )
 
-    def reserve(self, run_id: str, cost_micros: int) -> Reservation:
+    def reserve(
+        self, run_id: str, cost_micros: int, *, max_concurrent_requests: int | None = None
+    ) -> Reservation:
         if cost_micros < 0:
             raise ValueError("예약 비용은 음수일 수 없습니다.")
+        if max_concurrent_requests is not None and max_concurrent_requests <= 0:
+            raise ValueError("동시 요청 한도는 양수여야 합니다.")
         with self.db.write() as connection:
             row = self._row(connection, run_id)
+            if (
+                max_concurrent_requests is not None
+                and row["reserved_requests"] >= max_concurrent_requests
+            ):
+                raise BudgetExceeded(
+                    "원격 동시 요청 한도를 초과했습니다.", kind="concurrency_limit"
+                )
             used_attempts = (
                 row["used_requests"] + row["reserved_requests"] + row["uncertain_requests"]
             )
@@ -127,7 +143,9 @@ class BudgetLedger:
                     (reservation.cost_micros, actual_cost_micros, reservation.run_id),
                 )
         if over_budget:
-            raise BudgetExceeded("실제 비용이 원격 비용 한도를 초과해 결과를 커밋할 수 없습니다.")
+            error = BudgetExceeded("실제 비용이 원격 비용 한도를 초과해 결과를 커밋할 수 없습니다.")
+            error.actual_cost_micros = actual_cost_micros
+            raise error
 
     def snapshot(self, run_id: str) -> dict | None:
         with self.db.read() as connection:

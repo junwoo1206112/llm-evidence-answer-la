@@ -3,7 +3,7 @@
 - 최신화: 2026-12-26
 - 현재 상태: Phase 0~4 완료(로컬 검증). Phase 5는 Dockerfile·Compose·CI 워크플로·README·HANDOFF 파일만 작성했으며
   Docker 이미지 빌드·컨테이너 실행, 원격 CI 실행, 45~60초 영상, 공개 링크는 **미검증·미완료**다(Docker daemon 미실행).
-  Phase 3의 실제 외부 LLM API 호출과 원격 평가 runner는 하지 않았고, Phase 6은 별도 OpenSpec 변경이 필요해 시작하지 않았다.
+  Phase 3의 실제 외부 LLM API 호출은 하지 않았고, 원격 소표본 평가 runner는 오프라인 transport로만 검증했다. Phase 6은 별도 OpenSpec 변경이 필요해 시작하지 않았다.
 - 원칙: 상태·홍보 수치는 실제 실행 증거가 있을 때만 바꾼다. fixture 평가는 계약 검증이지 LLM 품질이 아니다.
 
 ## 지금 있는 것
@@ -14,6 +14,7 @@
   - 원격 선택 모드와 예산 원장(`app/services/providers/remote.py`, `app/services/budget.py`)
   - 서버 렌더링 UI(`app/api/pages.py`, `app/templates/`)
   - 잠긴 평가 CLI(`app/evaluate.py`)
+  - 잠긴 eval 질문만 지정해 별도 원격 소표본 run을 만드는 CLI(`app/evaluate_remote.py`); 주입 transport 테스트만 완료, 실제 API 미호출
 - 테스트: `tests/` 108 passed (2026-12-26, Python 3.12.10, Windows 11)
 - 검토·평가 기록: `docs/reviews/phase-0.md`~`phase-5.md`, `docs/EVALUATION_PLAN.md`, `docs/PHASE_REVIEW.md`
 - 평가 산출물(로컬 재생성, git 미추적): `artifacts/evaluation_report.json`, `artifacts/run_manifest_fixture-baseline-20261226.json`
@@ -54,7 +55,7 @@ uvicorn app.asgi:app --reload
 
 ## 미완료 / 다음 작업
 
-1. **Phase 3 실제 API 호출(미수행):** 사용자가 제공자·키·비용·데이터 전송 책임을 정한 뒤 소수 호출로 구조화 응답,
+1. **Phase 3 실제 API 호출(미수행):** 제공자 가격 출처를 실행 당일 확인하고 로컬 키·요청 수·비용 상한을 설정한 뒤 소수 호출로 구조화 응답,
    429/5xx, 타임아웃, 비정상 출력을 확인하고 별도 원격 평가 run으로 기록한다. fixture 수치와 합치지 않는다.
 2. **Phase 2 수동 접근성 확인:** 실제 브라우저 키보드 탐색·모바일 화면·스크린리더 수동 확인은 미수행이다.
 3. **Phase 5 남은 것:** Docker daemon이 있는 환경에서 `docker compose up --build`·health·컨테이너 내 평가 실행 확인,

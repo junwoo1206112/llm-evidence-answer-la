@@ -31,6 +31,8 @@ def remote_settings(settings: Settings, **overrides) -> Settings:
         remote_model="gpt-4.1-mini",
         remote_max_requests=2,
         remote_max_tokens_per_request=1000,
+        remote_max_input_bytes=32768,
+        remote_max_concurrent_requests=2,
         remote_max_estimated_cost_usd=0.1,
         remote_timeout_seconds=5.0,
         remote_price_input_per_million_usd=1.0,
@@ -187,6 +189,12 @@ def test_remote_failures_become_hold_with_reason_and_uncertain_cost(
         assert body["status"] == "HOLD"
         assert body["reason_codes"] == [expected_reason]
         assert body["provider_mode"] == "remote"
+        assert body["cost_accounting"]["status"] == "uncertain"
+        assert body["cost_accounting"]["accounted_cost_usd"] > 0
+        assert body["cost_accounting"]["budget_run_id"] == "run-test"
+        assert body["estimated_cost_usd"] == body["cost_accounting"]["accounted_cost_usd"]
+        page = client.get(f"/ui/proposals/{body['id']}")
+        assert "청구 미확정" in page.text
         assert len(calls) == 1
         snapshot = ledger.snapshot("run-test")
         assert snapshot["uncertain_requests"] == 1
@@ -466,3 +474,84 @@ def test_concurrent_remote_requests_share_single_request_budget(settings: Settin
     assert len(calls) == 1
     snapshot = ledger.snapshot("run-test")
     assert snapshot["used_requests"] == 1
+
+
+def test_input_limit_holds_before_budget_and_transport(settings: Settings) -> None:
+    app, calls, ledger, _remote = build_app(
+        settings, lambda *_: ok_response(), remote_max_input_bytes=10
+    )
+    with TestClient(app) as client:
+        client.app.state.service.seed_fixtures()
+        response = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
+        assert response.status_code == 201
+        body = response.json()
+        assert body["reason_codes"] == ["PROVIDER_INPUT_LIMIT"]
+        assert body["cost_accounting"]["status"] == "not_sent"
+        assert body["cost_accounting"]["accounted_cost_usd"] == 0
+        assert calls == []
+        assert ledger.snapshot("run-test") is None
+
+
+def test_actual_cost_over_budget_keeps_reported_uncertain_amount(settings: Settings) -> None:
+    app, calls, ledger, _remote = build_app(
+        settings, lambda *_: ok_response(prompt_tokens=200_000, completion_tokens=50)
+    )
+    with TestClient(app) as client:
+        client.app.state.service.seed_fixtures()
+        response = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
+        assert response.status_code == 201
+        body = response.json()
+        assert body["reason_codes"] == ["PROVIDER_BUDGET_EXCEEDED"]
+        assert body["cost_accounting"]["status"] == "uncertain"
+        assert body["cost_accounting"]["accounted_cost_usd"] == pytest.approx(0.2001)
+        assert ledger.snapshot("run-test")["uncertain_cost_micros"] == 200_100
+        assert len(calls) == 1
+
+
+def test_concurrency_limit_holds_while_first_call_is_in_flight(settings: Settings) -> None:
+    entered = threading.Event()
+    release = threading.Event()
+
+    def blocked_transport(*_):
+        entered.set()
+        assert release.wait(timeout=5)
+        return ok_response()
+
+    app, calls, ledger, _remote = build_app(
+        settings,
+        blocked_transport,
+        remote_max_requests=3,
+        remote_max_concurrent_requests=1,
+    )
+    service = app.state.service
+    service.seed_fixtures()
+    first_result: list[dict] = []
+
+    def first_call() -> None:
+        first_result.append(
+            service.create_proposal(
+                "Q-01", provider_mode="remote", review_token="test-review-token"
+            )
+        )
+
+    thread = threading.Thread(target=first_call)
+    thread.start()
+    assert entered.wait(timeout=5)
+    try:
+        second = service.create_proposal(
+            "Q-01", provider_mode="remote", review_token="test-review-token"
+        )
+        assert second["reason_codes"] == ["PROVIDER_CONCURRENCY_LIMIT"]
+        assert second["cost_accounting"]["status"] == "not_sent"
+        assert len(calls) == 1
+        assert ledger.snapshot("run-test")["reserved_requests"] == 1
+    finally:
+        release.set()
+        thread.join(timeout=10)
+    assert len(first_result) == 1
+    assert first_result[0]["status"] == "PENDING_REVIEW"
+    assert ledger.snapshot("run-test")["reserved_requests"] == 0

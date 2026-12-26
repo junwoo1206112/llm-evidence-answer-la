@@ -19,6 +19,20 @@
 {% else %}
 {% set report = latest.report %}
 {% set manifest = latest.manifest %}
+{% if manifest.provider_mode == "remote" %}
+<section class="panel">
+  <h2>{{ latest.run_id }} · 원격 소표본</h2>
+  <p>모델 {{ manifest.model_id }} · 합성 평가 질문 {{ report.eval_cases }}건</p>
+  <p class="alert warn">품질 관문: N/A. 이 결과는 잠긴 전체 평가의 합격 판정이 아닙니다.</p>
+  <p>검토 대기 {{ report.status_counts.PENDING_REVIEW }}건 · HOLD {{ report.status_counts.HOLD }}건 · 제공자 실패 {{ report.provider_failure_count }}건</p>
+  <p>확정 추정 비용 ${{ "%.6f"|format(report.committed_cost_usd) }} · 청구 미확정 예산 반영액 ${{ "%.6f"|format(report.uncertain_cost_usd) }}</p>
+  <ul class="limitations">
+    {% for case in report.raw_cases %}
+    <li>{{ case.question_id }} · {{ case.actual_status }} · {{ case.reason_codes|join(", ") or "사유 없음" }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
 <section class="panel">
   <h2>{{ latest.run_id }}</h2>
   <p class="hint mono">
@@ -74,5 +88,6 @@
     {% for item in report.limitations %}<li>{{ item }}</li>{% endfor %}
   </ul>
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}

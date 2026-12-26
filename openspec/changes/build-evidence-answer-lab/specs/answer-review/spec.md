@@ -66,10 +66,25 @@
 - **WHEN** fixture와 원격 모델을 각각 평가하면
 - **THEN** 모드·모델 버전·자료 버전을 가진 별도 run으로 저장하고 한 성능 수치로 합치지 않는다.
 
+#### Scenario: Bounded remote sample
+
+- **WHEN** 잠긴 평가셋에서 원격 API를 일부 사례에만 호출하면
+- **THEN** 실행 전 선택한 사례 ID·run ID·요청 수·추정 비용·가격 출처를 기록하고, 선택 사례 수가 잠긴 최소 분모보다 작으면 품질 관문 합격 여부를 `N/A`로 남긴다. 성공·HOLD·제공자 실패 원시 사례와 미확정 비용을 보존한다.
+
 #### Scenario: Concurrent budget reservation
 
 - **WHEN** 남은 원격 요청 예산이 한 건인데 두 호출이 동시에 시작되면
 - **THEN** 서버는 한 건만 예약·전송한다. 결과를 알 수 없는 타임아웃과 재시도도 한도에 반영한다.
+
+#### Scenario: Failed call cost disclosure
+
+- **WHEN** 예약 이후 원격 호출이 타임아웃·429·5xx 또는 비정상 응답으로 HOLD되면
+- **THEN** 제안·run 보고서에서 비용이 0으로 확정된 것처럼 표시하지 않고 예약액과 청구 여부 미확정을 구별한다.
+
+#### Scenario: Input and concurrency limits
+
+- **WHEN** 원격 입력이 설정된 입력 한도를 넘거나 동시 호출 슬롯이 모두 사용 중이면
+- **THEN** 서버는 추가 외부 호출을 시작하지 않고 명시적인 HOLD 사유를 기록한다. 출력 토큰 한도는 입력 한도로 표현하지 않는다.
 
 ### Requirement: EA-05 Locked evaluation and disclosure
 
@@ -84,6 +99,11 @@
 
 - **WHEN** 잠긴 평가셋을 실행하려 하면
 - **THEN** 문서·정책군 단위 분리, 항목별 gold와 주변 문맥, 지표의 분모·실패 처리, 최소 사례 수 및 안전·품질 관문이 실행 전에 기록되어 있어야 한다. 기준 미달 사례도 원시 결과에 남긴다.
+
+#### Scenario: Verify published figures
+
+- **WHEN** 현재 코드의 평가 수치를 공개하면
+- **THEN** 현재 코드·환경 식별자와 원시 사례를 보관하고, 기준선 run과 구분한다. 동일 집계 함수를 두 번 호출한 결과만을 독립 검증으로 명명하지 않는다.
 
 ### Requirement: EA-06 Optional model serving extension
 
