@@ -1,4 +1,6 @@
 * text=auto eol=lf
+fixtures/*.json -text
+fixtures/prompt_template.txt -text
 *.png binary
 *.jpg binary
 *.webm binary

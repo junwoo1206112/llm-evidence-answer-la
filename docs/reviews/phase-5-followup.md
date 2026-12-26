@@ -28,6 +28,12 @@
 
 ## 재현·남은 조건
 
+### 첫 원격 CI 실패와 수정
+
+- 첫 push의 [Actions run 51965025465](https://github.com/junwoo1206112/llm-evidence-answer-la/actions/runs/51965025465)은 `Dataset integrity` 단계에서 실패했다. 로그는 `eval_lock.json의 manifest_sha256이 manifest와 다릅니다.`를 기록했다. 테스트·평가는 그 뒤 단계라 실행되지 않았다.
+- 원인: 잠긴 fixture는 Windows 작업 트리의 CRLF 바이트로 해시를 기록했지만 기존 `.gitattributes`의 `eol=lf`가 Git blob을 LF로 바꿨다. Linux CI의 checkout은 LF blob을 받아 해시가 달랐다.
+- 수정: `.gitattributes`에서 `fixtures/*.json`과 `fixtures/prompt_template.txt`의 텍스트 정규화를 끄고 `git add --renormalize fixtures`로 잠긴 파일의 **원래 바이트**를 Git blob에 보존했다. 잠긴 gold·문턱값·수용 기준의 내용은 바꾸지 않았다. 재실행 결과는 별도 기록한다.
+
 - 데모·브라우저 스크립트는 로컬에서 Playwright Python과 Chromium이 설치되어 있어야 한다. `REVIEW_TOKEN`은 `record_demo.py` 실행 때만 환경 변수로 전달한다. 영상·스크린샷·평가 산출물은 `artifacts/` 아래 Git 제외 파일이다. 실제 키·고객 자료는 사용하지 않았다.
 - 초기 로컬 검증 시점에는 Git remote가 없었다. 이후 [공개 GitHub 저장소](https://github.com/junwoo1206112/llm-evidence-answer-la)를 생성하고 `origin`을 연결했다. Actions run은 아직 관찰 전이며 `.github/workflows/ci.yml` 파일만으로 원격 CI 성공을 주장하지 않는다.
 - 실제 스크린리더 사용 점검과 모바일 실기기 점검은 미수행이다. Playwright 검사 통과를 수동 접근성 완료로 바꾸지 않는다.
