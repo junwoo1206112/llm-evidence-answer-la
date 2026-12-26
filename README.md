@@ -5,8 +5,9 @@
 고정 fixture로 재현되며, 원격 LLM 모드는 명시적 설정과 예산이 모두 있을 때만 켜진다.
 
 **상태(2026-12-26):** Phase 0~4 구현·로컬 검증 완료. Phase 3의 **실제 외부 LLM API 호출은 하지 않았고**,
-Phase 5는 Docker 빌드·healthy·컨테이너 내부 fixture 평가/검산과 54.92초 실제 브라우저 영상을 로컬에서 확인했다.
-**원격 CI·공개 앱 배포는 미검증·미완료**이며 스크린리더 수동 확인도 남아 있다.
+Phase 5의 코드 제출 증거는 Docker 빌드·healthy·컨테이너 내부 fixture 평가/검산, 54.92초 실제 브라우저 영상,
+[원격 CI 성공](https://github.com/junwoo1206112/llm-evidence-answer-la/actions/runs/51965329977), [공개 코드 저장소](https://github.com/junwoo1206112/llm-evidence-answer-la)로 확인했다.
+**공개 앱 배포·실제 원격 LLM 호출·스크린리더 수동 확인은 미수행**이다.
 Phase 6 모델 서빙 확장은 별도 OpenSpec 변경 전까지 시작하지 않는다.
 
 ## 기존 프로젝트와 구분
@@ -138,10 +139,11 @@ JSON API 오류는 항상 `{"error": {"code", "message", "details?"}}` 형식이
 - `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.github/workflows/ci.yml`은 저장소에 있다.
 - **로컬 검증:** `docker compose build`·`up -d` 성공, 컨테이너 `healthy`, 합성 문서 16건·질문 32건,
   컨테이너 내부 fixture 16건 `passed=True` 및 독립 검산 `verified=True`. Chromium 키보드·오류·모바일 11개 점검 통과.
-  실제 화면 영상 `artifacts/phase5-demo.webm`(Git 제외)은 54.92초다. [실행 증거](docs/reviews/phase-5-followup.md).
-- **공개 코드 저장소:** [GitHub](https://github.com/junwoo1206112/llm-evidence-answer-la)를 생성했다.
-  원격 CI는 아직 실행 결과를 확인하지 않았고, 스크린리더 수동 확인과 공개 앱 배포도 남아 있다.
-  `.github/workflows/ci.yml` 파일만으로 원격 CI 성공을 주장하지 않는다.
+  [실제 화면 영상](docs/media/phase5-demo.webm)은 54.92초다. [실행 증거](docs/reviews/phase-5-followup.md).
+- **공개 제출물:** [코드 저장소](https://github.com/junwoo1206112/llm-evidence-answer-la),
+  [Actions 성공 run](https://github.com/junwoo1206112/llm-evidence-answer-la/actions/runs/51965329977)(format/lint/자료·테스트·fixture 평가/검산·artifact 업로드).
+  첫 run은 fixture 줄바꿈 정규화 문제로 실패했고 원래 바이트 보존 후 새 run이 성공했다.
+- **미수행:** 스크린리더 수동 확인, 모바일 실기기 확인, 공개 앱 배포, 실제 외부 LLM API 호출.
 
 ```bash
 # Docker daemon이 있는 환경에서 재현할 명령

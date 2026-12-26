@@ -3,12 +3,13 @@
 - 최신화: 2026-12-26
 - 현재 상태: Phase 0~4 완료(로컬 검증). Phase 5는 Docker 이미지 빌드·healthy·컨테이너 내부 fixture 평가/독립 검산,
   Playwright Chromium 브라우저 점검, 54.92초 실제 화면 영상을 로컬에서 확인했다(`docs/reviews/phase-5-followup.md`).
-  원격 CI 실행, 공개 앱 배포, 스크린리더 수동 확인은 **미검증·미완료**다.
+  [원격 CI 성공](https://github.com/junwoo1206112/llm-evidence-answer-la/actions/runs/51965329977)과 공개 코드·영상 링크도 확인했다.
+  공개 앱 배포와 스크린리더 수동 확인은 **미완료**다.
   Phase 3의 실제 외부 LLM API 호출은 하지 않았고, 원격 소표본 평가 runner는 오프라인 transport로만 검증했다. Phase 6은 별도 OpenSpec 변경이 필요해 시작하지 않았다.
 - 원칙: 상태·홍보 수치는 실제 실행 증거가 있을 때만 바꾼다. fixture 평가는 계약 검증이지 LLM 품질이 아니다.
 - Phase 4 후속: 현재 코드 fixture run `fixture-phase4-independent-20261226`의 보고서·manifest를
   `tools/verify_fixture_report.py`로 독립 검산했다(121 tests passed). 로컬 Git 제외 산출물 위치와 SHA-256은
-  `docs/reviews/phase-4-independent-verification.md`에 기록했다. 실제 원격 호출과 Docker/원격 CI는 미검증이다.
+  `docs/reviews/phase-4-independent-verification.md`에 기록했다. 이 Phase 4 run은 실제 원격 호출 증거가 아니다. Docker·원격 CI 증거는 Phase 5 후속 기록을 따른다.
 
 ## 지금 있는 것
 
@@ -62,8 +63,8 @@ uvicorn app.asgi:app --reload
 1. **Phase 3 실제 API 호출(미수행):** 제공자 가격 출처를 실행 당일 확인하고 로컬 키·요청 수·비용 상한을 설정한 뒤 소수 호출로 구조화 응답,
    429/5xx, 타임아웃, 비정상 출력을 확인하고 별도 원격 평가 run으로 기록한다. fixture 수치와 합치지 않는다.
 2. **Phase 2 수동 접근성 확인:** Chromium 자동 브라우저 키보드·모바일 검사는 통과했지만 스크린리더 수동 확인과 모바일 실기기 확인은 미수행이다.
-3. **Phase 5 남은 것:** 공개 GitHub 저장소 `junwoo1206112/llm-evidence-answer-la`가 생성됐다. CI 실제 실행 링크와 공개 앱 배포 링크는 아직 없다.
-   Docker와 영상의 로컬 증거는 `docs/reviews/phase-5-followup.md`, 포트폴리오 카드 초안은 `docs/PORTFOLIO_CARD.md` 참조.
+3. **Phase 5 후속:** 공개 GitHub 저장소 `junwoo1206112/llm-evidence-answer-la`, 성공 CI run과 공개 영상이 있다. 공개 앱 배포 링크는 없다.
+   Docker와 영상의 실행 증거는 `docs/reviews/phase-5-followup.md`, 포트폴리오 카드는 `docs/PORTFOLIO_CARD.md` 참조.
 4. **Phase 6 모델 서빙(선택):** 별도 OpenSpec 변경 제안으로 `/predict` 계약·자료·측정 기준을 먼저 정한 뒤 진행한다.
 
 ## 다음 변경 절차

@@ -1,6 +1,6 @@
 # 단계별 작업 목록
 
-체크 표시 규칙: 실제 산출물·실행 명령·날짜·증거 경로가 있을 때만 `[x]`로 바꾼다. 현재 **Phase 0~4 로컬 구현·검증 완료**, Phase 5는 Docker·로컬 브라우저·영상 검증을 마쳤으나 원격 CI·공개 앱 배포가 미완료다. Phase 3 실제 API 호출·Phase 2 스크린리더 수동 확인은 미수행, Phase 6은 미시작이다. 상세는 각 항목의 괄호와 `docs/reviews/phase-*.md`를 따른다.
+체크 표시 규칙: 실제 산출물·실행 명령·날짜·증거 경로가 있을 때만 `[x]`로 바꾼다. 현재 **Phase 0~4 로컬 구현·검증 완료**, Phase 5의 Docker·로컬 브라우저·공개 영상·공개 코드 저장소·원격 CI 증거를 확인했다. 실제 원격 LLM API 호출·Phase 2 스크린리더 수동 확인·공개 앱 배포는 미수행, Phase 6은 미시작이다. 상세는 각 항목의 괄호와 `docs/reviews/phase-*.md`를 따른다.
 
 ## Phase 0 — 자료·기준
 
@@ -53,8 +53,8 @@
 
 - [x] 실제 브라우저에서 발견한 `Origin: null` 동일 출처 폼 403을 계약·서버·회귀 테스트로 수정하고 교차 출처 차단을 재확인. (`app/main.py`, `tests/test_api.py`, Playwright 승인 흐름, `docs/reviews/phase-5-followup.md`)
 - [x] 모바일 표의 열 너비·표 내부 스크롤을 실제 브라우저에서 확인하고 키보드·오류 화면 점검 결과를 기록. 스크린리더 수동 확인은 별도 상태로 남김. (`app/static/style.css`, `app/templates/question.html`, `scripts/check_browser.py`, `artifacts/browser-check/result.json`)
-- [ ] Docker 재현, 자동 테스트/CI, 실제 동작 화면·45~60초 영상 확인. (**부분 완료**: Docker 빌드·healthy·시드 16/32·컨테이너 fixture 평가/독립 검산 확인, 로컬 121 tests, 54.92초 실제 브라우저 영상 확인. 원격 CI 실행 결과 확인 전 — `docs/reviews/phase-5-followup.md`)
-- [ ] 공개 링크와 검증 범위를 README·포트폴리오 카드에 반영. 구현하지 않은 기능은 기재하지 않음. (**부분 완료**: 공개 코드 저장소 생성·`docs/PORTFOLIO_CARD.md` 초안·README 검증 범위 갱신. 공개 앱 배포는 없음)
+- [x] Docker 재현, 자동 테스트/CI, 실제 동작 화면·45~60초 영상 확인. (Docker 빌드·healthy·시드 16/32·컨테이너 fixture 평가/독립 검산, 로컬 121 tests, [성공한 Actions run](https://github.com/junwoo1206112/llm-evidence-answer-la/actions/runs/51965329977), [54.92초 영상](../../../docs/media/phase5-demo.webm); `docs/reviews/phase-5-followup.md`)
+- [x] 공개 링크와 검증 범위를 README·포트폴리오 카드에 반영. 구현하지 않은 기능은 기재하지 않음. ([공개 코드 저장소](https://github.com/junwoo1206112/llm-evidence-answer-la), `docs/PORTFOLIO_CARD.md`, README. 공개 앱 배포·실제 원격 API 호출은 미수행으로 명시)
 
 ## Phase 6 — 틸다 지원용 선택 확장
 

@@ -1,5 +1,5 @@
 schema: spec-driven
 context: |
   Evidence Answer Lab has locally verified fixture and Docker paths.
-  Fixture contract checks are not remote LLM quality evidence. Remote API calls, remote CI,
-  accessibility manual checks and public deployment remain incomplete until executed.
+  Fixture contract checks are not remote LLM quality evidence. Remote API calls,
+  accessibility manual checks and public app deployment remain incomplete until executed.
