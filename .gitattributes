@@ -1,6 +1,6 @@
 * text=auto eol=lf
-fixtures/*.json -text
-fixtures/prompt_template.txt -text
+fixtures/*.json -text whitespace=cr-at-eol
+fixtures/prompt_template.txt -text whitespace=cr-at-eol
 *.png binary
 *.jpg binary
 *.webm binary
