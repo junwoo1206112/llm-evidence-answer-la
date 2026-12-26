@@ -1,5 +1,9 @@
 # Phase 4 — 잠긴 평가와 원시 결과 재집계
 
+후속 상태: 원격 소표본 runner는 이후 구현되어 주입 transport로 검증했다(실제 API 호출 없음).
+현재 코드의 별도 fixture run 독립 검산과 환경·산출물 기록은 `docs/reviews/phase-4-independent-verification.md`를 참조한다.
+아래 본문은 최초 Phase 4 완료 당시의 기록이다.
+
 - 날짜: 2026-12-26
 - 상태: **완료(로컬 fixture 계약 검증). 원격 LLM 평가 run은 미수행.**
 - 범위: 잠긴 eval 16건 fixture 평가, run manifest(코드·자료·잠금·프롬프트·모델 버전), 사례별 원시 결과,

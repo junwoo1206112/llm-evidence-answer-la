@@ -6,6 +6,8 @@
 
 ## 데이터 계약
 
+fixture 평가 run manifest에는 `pyproject.toml` 해시와 Python·OS 식별자를 함께 저장한다. 보고서 공개 전 별도 표준 라이브러리 검증 도구가 보고서·manifest의 run 결속, 파일 해시, 원시 사례 기반 주요 지표의 분자·분모·값을 독립 계산한다. 검증 기록에는 두 산출물의 경로와 SHA-256을 남긴다. 이 검증은 원시 사례의 진실성이나 실제 LLM 품질을 보증하지 않는다.
+
 - `Document(id, version, text, sha256, category, effective_date?)`: 합성 문서. 보안·정책 평가용 문서는 필요한 메타데이터 누락도 평가 사례로 둔다.
 - `Question(id, text, subquestions[])`: 복수 질문의 각 항목을 별도로 판정한다.
 - `Proposal(id, question_id, provider_mode, model_id, answer_sentences[], status, reasons[], input_digest)`: 각 답변 문장은 `text`, `source_document_id`, `source_version`, `start`, `end`, `excerpt`를 가진다.

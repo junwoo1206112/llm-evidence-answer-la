@@ -103,7 +103,7 @@
 #### Scenario: Verify published figures
 
 - **WHEN** 현재 코드의 평가 수치를 공개하면
-- **THEN** 현재 코드·환경 식별자와 원시 사례를 보관하고, 기준선 run과 구분한다. 동일 집계 함수를 두 번 호출한 결과만을 독립 검증으로 명명하지 않는다.
+- **THEN** 현재 코드·의존성 선언·Python/OS 식별자와 원시 사례·보고서·run manifest의 보관 위치를 기록하고, 기준선 run과 구분한다. 원시 사례에서 별도 구현으로 분자·분모를 재계산해 보고서와 대조하며 변조·누락 시 실패한다. 동일 집계 함수를 두 번 호출한 결과만을 독립 검증으로 명명하지 않는다.
 
 ### Requirement: EA-06 Optional model serving extension
 

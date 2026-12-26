@@ -5,6 +5,9 @@
   Docker 이미지 빌드·컨테이너 실행, 원격 CI 실행, 45~60초 영상, 공개 링크는 **미검증·미완료**다(Docker daemon 미실행).
   Phase 3의 실제 외부 LLM API 호출은 하지 않았고, 원격 소표본 평가 runner는 오프라인 transport로만 검증했다. Phase 6은 별도 OpenSpec 변경이 필요해 시작하지 않았다.
 - 원칙: 상태·홍보 수치는 실제 실행 증거가 있을 때만 바꾼다. fixture 평가는 계약 검증이지 LLM 품질이 아니다.
+- Phase 4 후속: 현재 코드 fixture run `fixture-phase4-independent-20261226`의 보고서·manifest를
+  `tools/verify_fixture_report.py`로 독립 검산했다(121 tests passed). 로컬 Git 제외 산출물 위치와 SHA-256은
+  `docs/reviews/phase-4-independent-verification.md`에 기록했다. 실제 원격 호출과 Docker/원격 CI는 미검증이다.
 
 ## 지금 있는 것
 

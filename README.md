@@ -32,6 +32,12 @@ fixture 16건 `passed=True`, `status_match=1.0`, `reason_match=1.0`, `hold_recal
 원격 소표본 runner 후속: 117건 테스트를 수집·통과했고, 별도 `fixture-runner-check` 16건은 `passed=True`였다.
 원격 runner는 주입 transport로만 검증했고 실제 외부 API 호출은 하지 않았다.
 
+Phase 4 후속 독립 검산: `fixture-phase4-independent-20261226` run의 fixture 16건 `passed=True`를
+`tools/verify_fixture_report.py`로 별도 집계해 `verified=True`를 확인했다. 로컬 산출물은
+`artifacts/evaluation_report_phase4-independent.json`, `artifacts/run_manifest_fixture-phase4-independent-20261226.json`,
+`artifacts/verification_fixture-phase4-independent-20261226.json`(Git 제외)이다. 121건 테스트가 통과했다.
+이는 저장된 원시 사례와 수치의 일치 검산이며 원시 사례의 사실성이나 LLM 품질 검증이 아니다.
+
 > 아래 수치는 **fixture provider + 게이트 계약 검증** 결과다. 실제 LLM 품질 수치가 아니며 원격 LLM run과 합치지 않는다.
 
 - 실행: `python -m app.evaluate --report artifacts/evaluation_report.json --run-id fixture-baseline-20261226` (2026-12-26)
@@ -79,8 +85,10 @@ python -m venv .venv
 pip install -e ".[dev]"
 
 python tools/generate_dataset.py --check
-python -m pytest -q                  # 108 passed (2026-12-26, Python 3.12.10, Windows 11)
+python -m pytest -q                  # Phase 4 독립 검산 후 121 passed (2026-12-26, Python 3.12.10, Windows 11)
 python -m app.evaluate --report artifacts/evaluation_report.json   # 새 run_id로 실행. 기준선 보고서는 fixture-baseline-20261226
+python -m app.evaluate --report artifacts/evaluation_report_verify.json --run-id fixture-local-verify
+python tools/verify_fixture_report.py --report artifacts/evaluation_report_verify.json --manifest artifacts/run_manifest_fixture-local-verify.json
 
 # 로컬 검토 토큰(공유 로컬 권한, 사용자 인증 아님)
 $env:REVIEW_TOKEN="local-demo-review-token"   # PowerShell
@@ -159,6 +167,7 @@ docker compose down
 
 - [OpenSpec 제안](openspec/changes/build-evidence-answer-lab/proposal.md) · [설계](openspec/changes/build-evidence-answer-lab/design.md) · [스펙](openspec/changes/build-evidence-answer-lab/specs/answer-review/spec.md) · [작업 목록](openspec/changes/build-evidence-answer-lab/tasks.md)
 - [평가 계획(Phase 0 잠금 포함)](docs/EVALUATION_PLAN.md) · [설계 교차 검토](docs/PHASE_REVIEW.md)
+- [Phase 4 독립 검산 기록](docs/reviews/phase-4-independent-verification.md)
 - [원격 LLM 계약](docs/REMOTE_PROVIDER.md) · [원격 runner 후속 증거](docs/reviews/remote-runner-followup.md)
 - 페이즈별 검토 기록: [Phase 0](docs/reviews/phase-0.md), [Phase 1](docs/reviews/phase-1.md), [Phase 2](docs/reviews/phase-2.md), [Phase 3](docs/reviews/phase-3.md), [Phase 4](docs/reviews/phase-4.md), [Phase 5](docs/reviews/phase-5.md), [최종 A/B/C 교차 검증](docs/reviews/final-cross-review.md)
 - [인수인계](docs/HANDOFF.md)

@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import platform
 import sqlite3
 import sys
 import uuid
@@ -497,6 +498,10 @@ def build_run_manifest(
         "gold_sha256": manifest["gold_sha256"],
         "prompt_sha256": manifest["prompt_sha256"],
         "code_sha256": code_sha or compute_code_sha(),
+        "pyproject_sha256": _sha256_bytes((PROJECT_ROOT / "pyproject.toml").read_bytes()),
+        "python_version": platform.python_version(),
+        "platform_system": platform.system(),
+        "platform_release": platform.release(),
         "provider_mode": "fixture",
         "model_id": FIXTURE_MODEL_ID,
         "model_version": FIXTURE_MODEL_VERSION,

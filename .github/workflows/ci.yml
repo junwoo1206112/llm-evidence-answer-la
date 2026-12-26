@@ -41,6 +41,9 @@ jobs:
       - name: Locked fixture evaluation
         run: python -m app.evaluate --report artifacts/evaluation_report.json --run-id "ci-${{ github.run_id }}"
 
+      - name: Independently verify fixture report
+        run: python tools/verify_fixture_report.py --report artifacts/evaluation_report.json --manifest "artifacts/run_manifest_ci-${{ github.run_id }}.json"
+
       - name: Upload evaluation evidence
         uses: actions/upload-artifact@v4
         with:
@@ -48,4 +51,5 @@ jobs:
           path: |
             artifacts/evaluation_report.json
             artifacts/run_manifest_*.json
+            artifacts/verification_*.json
           if-no-files-found: error

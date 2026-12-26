@@ -46,7 +46,8 @@
 - [x] 질문별 정답, 근거 위치, HOLD recall/precision, 과잉 HOLD, 시간·비용·실패 이유 계산. (`app/evaluate.py`, `docs/reviews/phase-4.md` 지표표)
 - [x] 원시 사례와 보고서를 재실행해 숫자 일치 확인. 실패를 포함해 README에 제한 명시. (`tests/test_evaluation.py::test_report_metrics_are_recomputed_from_raw_cases`, `test_two_runs_are_deterministic_except_timing`, README 한계 절)
 - [x] 검색 후보·설정·재시도·실패를 포함한 run manifest에서 보고서 재집계. 분모 0과 소표본 지표의 공개 규칙 확인. (`tests/test_evaluation.py::test_empty_or_small_sample_fails_and_zero_denominator_is_na`, `manifest`의 search·retry_policy·failure_policy)
-- [ ] 현재 코드·의존성·실행 환경 식별자와 원시 결과의 보관 위치를 기록. 동일 집계 함수 재호출을 독립 검증으로 표현하지 않음.
+- [x] 현재 코드·의존성 선언·Python/OS 식별자와 원시 결과의 보관 위치를 기록. (`app/evaluate.py` manifest, `artifacts/evaluation_report_phase4-independent.json`, `artifacts/run_manifest_fixture-phase4-independent-20261226.json`, `docs/reviews/phase-4-independent-verification.md`; 설치된 패키지 전체 잠금은 아님)
+- [x] 별도 검증 도구로 보고서·manifest 결속과 원시 사례의 분자·분모·값을 독립 대조하고 변조를 거부. 검증 기록에 산출물 경로와 SHA-256 보관. (`tools/verify_fixture_report.py`, `tests/test_fixture_report_verification.py`, `artifacts/verification_fixture-phase4-independent-20261226.json`, 2026-12-26)
 
 ## Phase 5 — 제출물
 
