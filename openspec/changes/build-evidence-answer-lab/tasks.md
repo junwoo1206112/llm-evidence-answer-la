@@ -35,10 +35,10 @@
 
 ## Phase 3-후속 — 원격 평가 run (미완료)
 
-- [ ] 입력 크기 상한·동시 전송 슬롯을 구현하고 오프라인 transport 테스트로 검증. 출력 토큰 상한과 구분해 기록.
-- [ ] 원격 실패 제안에 예약 비용과 청구 미확정 상태를 표시하고, 원장·run 합계와 일치하는지 검증.
-- [ ] 원격 LLM 평가 runner와 fixture와 분리된 원격 평가 run manifest(`provider_mode=remote`, 모델·토큰·비용·예산 기록) 구현·검증. (**미구현**: 현재 평가 CLI는 fixture 전용이며 원격 제안 저장만 `provider_mode`로 분리)
-- [ ] 소표본 원격 run의 사례 ID·가격 출처·사전 예산·원시 실패를 기록하고, 최소 분모 미달의 품질 합격 여부를 N/A로 검증.
+- [x] 입력 크기 상한·동시 전송 슬롯을 구현하고 오프라인 transport 테스트로 검증. 출력 토큰 상한과 구분해 기록. (`app/services/providers/remote.py`, `tests/test_remote_provider.py`, 2026-12-26 `python -m pytest -q --tb=short`, 615e659)
+- [x] 원격 실패 제안에 예약 비용과 청구 미확정 상태를 표시하고, 원장·run 합계와 일치하는지 검증. (`app/services/review.py`, `app/templates/proposal.html`, `tests/test_remote_provider.py`, `docs/reviews/remote-runner-followup.md`, 615e659)
+- [x] 원격 LLM 소표본 평가 runner와 fixture와 분리된 원격 평가 run manifest(`provider_mode=remote`, 모델·토큰·비용·예산 기록) 구현·오프라인 검증. 실제 API 호출은 미수행. (`app/evaluate_remote.py`, `tests/test_remote_evaluation.py`, `docs/reviews/remote-runner-followup.md`, 615e659)
+- [x] 소표본 원격 run의 사례 ID·가격 출처·사전 예산·원시 실패를 기록하고, 최소 분모 미달의 품질 합격 여부를 N/A로 검증. (`tests/test_remote_evaluation.py`, 117 tests passed, 615e659)
 
 ## Phase 4 — 평가
 
