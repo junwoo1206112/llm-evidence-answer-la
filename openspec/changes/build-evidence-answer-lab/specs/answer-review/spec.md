@@ -1,0 +1,95 @@
+## ADDED Requirements
+
+### Requirement: EA-01 Grounded draft
+
+시스템은 답변 문장마다 합성 문서 ID·버전·원문 문자 범위·발췌를 요구해야 한다(SHALL). 원문 일치만으로 사실성·관련성을 보장하거나 자동 승인해서는 안 된다(MUST NOT).
+
+#### Scenario: Invalid source span
+
+- **WHEN** 위치가 범위 밖이거나 문서 버전·발췌가 원문과 다르면
+- **THEN** 제안은 `HOLD`가 되고 근거 실패 이유를 기록한다.
+
+### Requirement: EA-02 Complete question review
+
+시스템은 복수 질문의 각 항목을 `SUPPORTED`, `UNSUPPORTED`, `UNCERTAIN`으로 기록해야 한다(SHALL).
+
+#### Scenario: Missing subquestion
+
+- **WHEN** 제안이 질문 항목을 누락하거나 근거 없이 지원된다고 판정하면
+- **THEN** 시스템은 완결 표시를 거부하고 `HOLD` 사유를 남긴다.
+
+#### Scenario: Partially supported question
+
+- **WHEN** 복수 질문 중 하나라도 `UNSUPPORTED` 또는 `UNCERTAIN`이면
+- **THEN** 해당 항목과 이유를 표시하고 제안 전체를 `HOLD`로 두며 완결 답변으로 승인하지 않는다.
+
+### Requirement: EA-03 Human verdict
+
+서버는 `PENDING_REVIEW`의 검증된 제안에만 사람 승인·반려를 허용해야 한다(SHALL). 검토자 식별자와 사유가 필수다(MUST).
+
+#### Scenario: Source changes during review
+
+- **WHEN** 검토 중 원문·질문·제안이 변경되면
+- **THEN** 이전 digest에 결속된 승인은 충돌로 거절된다.
+
+#### Scenario: HOLD approval attempt
+
+- **WHEN** 검토자가 `HOLD`를 직접 승인하려 하면
+- **THEN** 서버는 UI 상태와 무관하게 요청을 거부한다.
+
+#### Scenario: Concurrent or repeated verdict
+
+- **WHEN** 동일 제안에 상충하는 검토가 동시에 도착하거나 같은 멱등키에 다른 본문이 재전송되면
+- **THEN** 서버는 하나의 판정만 원자적으로 기록하고 나머지는 충돌로 거부한다. 같은 키·같은 본문은 최초 결과를 반환한다.
+
+#### Scenario: Audit write fails
+
+- **WHEN** 판정의 감사 사건 저장이 실패하면
+- **THEN** 판정과 상태 변경도 함께 롤백한다.
+
+#### Scenario: Unauthorized review
+
+- **WHEN** 로컬 검토 권한이 없는 호출자가 별칭만 제출해 승인하려 하면
+- **THEN** 서버는 승인을 거부하고 상태를 유지한다. 별칭은 인증된 신원으로 표시하지 않는다.
+
+### Requirement: EA-04 Provider isolation
+
+기본 fixture 모드는 원격 요청을 해서는 안 된다(MUST NOT). 원격 LLM 모드는 명시적 설정과 비용 예산이 모두 필요하다(MUST).
+
+#### Scenario: Provider unavailable or over budget
+
+- **WHEN** 제공자가 오류·타임아웃을 반환하거나 요청이 예산을 초과하면
+- **THEN** 시스템은 외부 후속 작업 없이 `HOLD`로 기록하고 키·원문을 로그에 남기지 않는다.
+
+#### Scenario: Separate evaluation runs
+
+- **WHEN** fixture와 원격 모델을 각각 평가하면
+- **THEN** 모드·모델 버전·자료 버전을 가진 별도 run으로 저장하고 한 성능 수치로 합치지 않는다.
+
+#### Scenario: Concurrent budget reservation
+
+- **WHEN** 남은 원격 요청 예산이 한 건인데 두 호출이 동시에 시작되면
+- **THEN** 서버는 한 건만 예약·전송한다. 결과를 알 수 없는 타임아웃과 재시도도 한도에 반영한다.
+
+### Requirement: EA-05 Locked evaluation and disclosure
+
+평가 정답과 HOLD 사유는 실행 전에 고정해야 한다(SHALL). 성공·근거 오류·질문 누락·과잉 보류·제공자 실패·지연·비용을 분모와 함께 보고해야 한다(SHALL).
+
+#### Scenario: Publish a report
+
+- **WHEN** 평가 결과를 공개하면
+- **THEN** 코드·자료·프롬프트·모델 버전 및 원시 실패 사례와 합성 자료의 한계를 함께 표시한다.
+
+#### Scenario: Lock evaluation before execution
+
+- **WHEN** 잠긴 평가셋을 실행하려 하면
+- **THEN** 문서·정책군 단위 분리, 항목별 gold와 주변 문맥, 지표의 분모·실패 처리, 최소 사례 수 및 안전·품질 관문이 실행 전에 기록되어 있어야 한다. 기준 미달 사례도 원시 결과에 남긴다.
+
+### Requirement: EA-06 Optional model serving extension
+
+모델 서빙 API는 MVP 이후 별도 변경으로만 추가해야 한다(SHALL).
+
+#### Scenario: Claim model serving experience
+
+- **WHEN** 모델 서빙 경험을 포트폴리오에 기재하려 하면
+- **THEN** `/predict` 계약, Docker 실행, 모델 버전, 지연·오류 측정의 실제 증거가 있어야 한다.
