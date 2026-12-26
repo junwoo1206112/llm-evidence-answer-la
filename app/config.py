@@ -74,6 +74,7 @@ class Settings:
     remote_timeout_seconds: float = 20.0
     remote_price_input_per_million_usd: float = 0.0
     remote_price_output_per_million_usd: float = 0.0
+    remote_run_id: str = "default"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -96,6 +97,7 @@ class Settings:
             remote_timeout_seconds=_env_float("REMOTE_TIMEOUT_SECONDS", 20.0),
             remote_price_input_per_million_usd=_env_float("REMOTE_PRICE_INPUT_USD_PER_M", 0.0),
             remote_price_output_per_million_usd=_env_float("REMOTE_PRICE_OUTPUT_USD_PER_M", 0.0),
+            remote_run_id=os.getenv("REMOTE_RUN_ID", "default").strip() or "default",
         )
 
     def ensure_dirs(self) -> None:

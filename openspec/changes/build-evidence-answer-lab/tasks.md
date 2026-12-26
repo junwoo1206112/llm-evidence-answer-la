@@ -28,10 +28,10 @@
 
 ## Phase 3 — 원격 LLM 선택 모드
 
-- [ ] 허용 제공자/모델과 환경 변수 계약, 요청·토큰·비용 상한을 문서화.
-- [ ] 실제 API 소수 호출로 구조화 응답, 한도, 429/5xx, 타임아웃, 비정상 출력 확인.
-- [ ] API 키·개인정보가 로그/DB/평가 산출물에 없는지 검사. fixture와 원격 run 분리.
-- [ ] 동시 원격 요청의 요청 수·비용 예약, 타임아웃의 불확실 비용, 재시도 별도 예약을 테스트.
+- [x] 허용 제공자/모델과 환경 변수 계약, 요청·토큰·비용 상한을 문서화. (`docs/REMOTE_PROVIDER.md`, `.env.example`, `app/config.py`, `docs/reviews/phase-3.md`)
+- [ ] 실제 API 소수 호출로 구조화 응답, 한도, 429/5xx, 타임아웃, 비정상 출력 확인. (**미수행**: 실제 API 키·과금·데이터 전송 승인 없음. 오프라인 주입 transport 테스트만 완료 — `docs/reviews/phase-3.md`)
+- [x] API 키·개인정보가 로그/DB/평가 산출물에 없는지 검사. fixture와 원격 run 분리. (`tests/test_remote_provider.py::test_remote_success_records_usage_cost_and_keeps_key_out_of_storage`, `provider_mode` 분리 저장; 평가 run 분리는 Phase 4)
+- [x] 동시 원격 요청의 요청 수·비용 예약, 타임아웃의 불확실 비용, 재시도 별도 예약을 테스트. (`tests/test_remote_provider.py::test_budget_ledger_concurrent_reservation_allows_only_one`, `test_uncertain_cost_and_retry_are_reserved_separately`, `test_concurrent_remote_requests_share_single_request_budget`)
 
 ## Phase 4 — 평가
 

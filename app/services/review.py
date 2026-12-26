@@ -29,9 +29,11 @@ from app.errors import (
     ProviderDisabledError,
     ValidationError,
 )
+from app.services.budget import BudgetLedger
 from app.services.digests import canonical_json, compute_digests, sha256_text
 from app.services.gate import gate_proposal
 from app.services.providers import FixtureProvider, ProposalDraft, ProviderError
+from app.services.providers.remote import RemoteProvider
 from app.services.retrieval import retrieve_candidates
 
 
@@ -79,8 +81,15 @@ class ReviewService:
         self.settings = settings
         self.db = db
         self.fixture_provider = FixtureProvider(settings.fixtures_dir)
-        self.remote_provider = None
-        self.budget_ledger = None
+        self.remote_provider: RemoteProvider | None = None
+        self.remote_config_error: str | None = None
+        self.budget_ledger: BudgetLedger | None = None
+        if settings.allow_remote_llm:
+            self.budget_ledger = BudgetLedger(db)
+            try:
+                self.remote_provider = RemoteProvider(settings, self.budget_ledger)
+            except ValueError as exc:
+                self.remote_config_error = str(exc)
 
     # ------------------------------------------------------------------ seed/read
     def seed_fixtures(self) -> dict[str, int]:
@@ -299,7 +308,9 @@ class ReviewService:
                     "원격 LLM 모드는 기본 비활성입니다. ALLOW_REMOTE_LLM=true와 예산 설정이 필요합니다."
                 )
             if self.remote_provider is None:
-                raise ProviderDisabledError("원격 provider가 구성되지 않았습니다.")
+                raise ProviderDisabledError(
+                    self.remote_config_error or "원격 provider가 구성되지 않았습니다."
+                )
             return self.remote_provider
         raise ValidationError(f"알 수 없는 provider_mode입니다: {provider_mode}")
 
@@ -314,7 +325,12 @@ class ReviewService:
         candidates = retrieve_candidates(question, list(documents.values()), limit=5)
         started = perf_counter()
         try:
-            draft = provider.generate(question, candidates)
+            if mode == "remote":
+                draft = provider.generate(
+                    question, candidates, budget_run_id=self.settings.remote_run_id
+                )
+            else:
+                draft = provider.generate(question, candidates)
         except ProviderError as exc:
             latency_ms = (perf_counter() - started) * 1000.0
             return self._create_provider_failure_proposal(question, documents, mode, exc, latency_ms)
