@@ -2,12 +2,12 @@ services:
   gateway:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       DATABASE_PATH: /app/data/evidence_answer_lab.db
       FIXTURES_DIR: /app/fixtures
       ARTIFACTS_DIR: /app/artifacts
-      REVIEW_TOKEN: ${REVIEW_TOKEN:-local-demo-review-token}
+      REVIEW_TOKEN: ${REVIEW_TOKEN:?set REVIEW_TOKEN in your shell before docker compose up}
       ALLOW_REMOTE_LLM: "false"
     volumes:
       - evidence-data:/app/data

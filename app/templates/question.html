@@ -71,6 +71,9 @@
         <option value="remote">remote (설정된 원격 LLM, 예산 소비)</option>
       </select>
     </label>
+    <label>원격 제안 시 로컬 검토 토큰
+      <input type="password" name="review_token" autocomplete="off" placeholder="remote 선택 시 필수" />
+    </label>
     {% else %}
     <input type="hidden" name="provider_mode" value="fixture" />
     {% endif %}

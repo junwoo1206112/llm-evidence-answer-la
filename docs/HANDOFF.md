@@ -14,7 +14,7 @@
   - 원격 선택 모드와 예산 원장(`app/services/providers/remote.py`, `app/services/budget.py`)
   - 서버 렌더링 UI(`app/api/pages.py`, `app/templates/`)
   - 잠긴 평가 CLI(`app/evaluate.py`)
-- 테스트: `tests/` 107 passed (2026-12-26, Python 3.12.10, Windows 11)
+- 테스트: `tests/` 108 passed (2026-12-26, Python 3.12.10, Windows 11)
 - 검토·평가 기록: `docs/reviews/phase-0.md`~`phase-5.md`, `docs/EVALUATION_PLAN.md`, `docs/PHASE_REVIEW.md`
 - 평가 산출물(로컬 재생성, git 미추적): `artifacts/evaluation_report.json`, `artifacts/run_manifest_fixture-baseline-20261226.json`
 
@@ -40,7 +40,7 @@ ruff format --check .
 ruff check .
 ```
 
-- 기대 기준선: 107 passed, 데이터셋 16문서·32질문(dev 16/eval 16), fixture 평가 `passed=True`,
+- 기대 기준선: 108 passed, 데이터셋 16문서·32질문(dev 16/eval 16), fixture 평가 `passed=True`,
   `status_match=1.0`, `reason_match=1.0`, `hold_recall=1.0 (9/9)`, `false_hold_rate=0.0 (0/7)`, `citation_span_validity=1.0`.
 
 ## 로컬 UI 확인 절차

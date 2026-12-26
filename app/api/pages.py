@@ -8,9 +8,11 @@ from typing import Any
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from markupsafe import Markup, escape
+from pydantic import ValidationError as PydanticValidationError
 
 from app.domain import REVIEW_TARGET, STATUSES
 from app.errors import AppError
+from app.schemas import ReviewCreate
 
 router = APIRouter()
 
@@ -74,7 +76,11 @@ def excerpt_context(raw_text: str, start: Any, end: Any, radius: int = 150) -> M
 
 
 def _proposal_context(
-    request: Request, detail: dict[str, Any], *, form_error: str | None = None
+    request: Request,
+    detail: dict[str, Any],
+    *,
+    form_error: str | None = None,
+    form_values: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     service = request.app.state.service
     question = detail["question"]
@@ -132,7 +138,9 @@ def _proposal_context(
             start, end = sentence.get("start"), sentence.get("end")
             if (
                 isinstance(start, int)
+                and not isinstance(start, bool)
                 and isinstance(end, int)
+                and not isinstance(end, bool)
                 and 0 <= start < end <= len(doc["text"])
                 and doc["text"][start:end] == sentence.get("excerpt")
             ):
@@ -172,6 +180,7 @@ def _proposal_context(
         "events": events,
         "can_review": can_review,
         "form_error": form_error,
+        "form_values": form_values or {},
         "fresh_idempotency_key": f"ui-{uuid.uuid4().hex}",
         "review_token_configured": token_configured,
         "status_labels": STATUS_LABELS,
@@ -224,11 +233,16 @@ def question_detail(request: Request, question_id: str) -> HTMLResponse:
 
 @router.post("/ui/questions/{question_id}/proposal", response_class=HTMLResponse)
 def create_proposal_form(
-    request: Request, question_id: str, provider_mode: str = Form("fixture")
+    request: Request,
+    question_id: str,
+    provider_mode: str = Form("fixture"),
+    review_token: str = Form(""),
 ) -> HTMLResponse:
     service = request.app.state.service
     try:
-        created = service.create_proposal(question_id, provider_mode=provider_mode)
+        created = service.create_proposal(
+            question_id, provider_mode=provider_mode, review_token=review_token or None
+        )
     except AppError as exc:
         return _templates(request).TemplateResponse(
             request,
@@ -260,14 +274,40 @@ def submit_review(
     review_token: str = Form(""),
 ) -> HTMLResponse:
     service = request.app.state.service
+    form_values = {
+        "verdict": verdict,
+        "reviewer_alias": reviewer_alias,
+        "reason": reason,
+    }
     try:
-        service.review_proposal(
-            proposal_id,
+        validated = ReviewCreate(
             verdict=verdict,
             reviewer_alias=reviewer_alias,
             reason=reason,
             proposal_digest=proposal_digest,
             idempotency_key=idempotency_key,
+        )
+    except PydanticValidationError:
+        detail = service.get_proposal(proposal_id)
+        return _templates(request).TemplateResponse(
+            request,
+            "proposal.html",
+            _proposal_context(
+                request,
+                detail,
+                form_error="입력값이 올바르지 않습니다. 별칭(40자)·사유(500자)·digest·멱등키를 확인하세요.",
+                form_values=form_values,
+            ),
+            status_code=422,
+        )
+    try:
+        service.review_proposal(
+            proposal_id,
+            verdict=validated.verdict,
+            reviewer_alias=validated.reviewer_alias,
+            reason=validated.reason,
+            proposal_digest=validated.proposal_digest,
+            idempotency_key=validated.idempotency_key,
             review_token=review_token,
         )
     except AppError as exc:
@@ -275,7 +315,7 @@ def submit_review(
         return _templates(request).TemplateResponse(
             request,
             "proposal.html",
-            _proposal_context(request, detail, form_error=str(exc)),
+            _proposal_context(request, detail, form_error=str(exc), form_values=form_values),
             status_code=exc.status_code,
         )
     return RedirectResponse(f"/ui/proposals/{proposal_id}", status_code=303)

@@ -66,10 +66,15 @@ def get_candidates(request: Request, question_id: str) -> dict:
 
 @router.post("/questions/{question_id}/proposals", status_code=201)
 def create_proposal(
-    request: Request, question_id: str, payload: ProposalCreate | None = None
+    request: Request,
+    question_id: str,
+    payload: ProposalCreate | None = None,
+    x_review_token: str | None = Header(default=None, alias="X-Review-Token"),
 ) -> dict:
     provider_mode = payload.provider_mode if payload is not None else None
-    return request.app.state.service.create_proposal(question_id, provider_mode=provider_mode)
+    return request.app.state.service.create_proposal(
+        question_id, provider_mode=provider_mode, review_token=x_review_token
+    )
 
 
 @router.get("/proposals/{proposal_id}")

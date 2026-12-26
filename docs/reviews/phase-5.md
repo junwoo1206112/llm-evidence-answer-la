@@ -30,7 +30,7 @@
 
 | 항목 | 결과 |
 |---|---|
-| `python -m pytest -q` | 107 passed (최종 A/B/C 보완 반영, `test_evaluation.py` 10개 포함) |
+| `python -m pytest -q` | 108 passed (최종 A/B/C 보완 반영, `test_evaluation.py` 10개 포함) |
 | `ruff format --check .` / `ruff check .` | 통과 |
 | `python tools/generate_dataset.py --check` | `dataset_version=evidence-answer-lab-2026-12-26.1` 일치 |
 | `python -m app.evaluate --report artifacts/evaluation_report.json --run-id fixture-baseline-20261226` | fixture 계약 검증 `passed=True` (Phase 4 보고서) |
@@ -42,8 +42,9 @@
 
 ## 통과 조건과 남은 작업
 
-1. Docker Desktop/daemon이 있는 환경에서 `docker compose up --build` → `healthy`, 시드 32질문,
-   컨테이너 안에서 fixture 평가 `passed=True`를 실제로 확인하고 이 문서·README를 갱신한다.
+1. Docker Desktop/daemon이 있는 환경에서 `REVIEW_TOKEN=<로컬 데모 토큰> docker compose up --build`(Compose는 `127.0.0.1:8000` 바인딩,
+   토큰 필수, `ALLOW_REMOTE_LLM=false`) → `healthy`, 시드 32질문, 컨테이너 안에서 fixture 평가 `passed=True`를 실제로 확인하고
+   이 문서·README를 갱신한다.
 2. 원격 저장소에 push 후 CI 워크플로가 실제로 성공하는지 확인하고 실행 링크·날짜를 기록한다.
 3. 실제 브라우저 키보드·모바일 화면·스크린리더 확인(Phase 2 미완료 항목)과 45~60초 영상을 제작·검토한다.
 4. 위 증거가 생기기 전에는 공개 링크·영상·"검증 완료" 문구를 README나 포트폴리오에 넣지 않는다.

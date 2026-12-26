@@ -100,8 +100,7 @@ class BudgetLedger:
                         """,
                         (reservation.cost_micros, actual_cost_micros, reservation.run_id),
                     )
-            if outcome == "uncertain" or over_budget:
-                # 한도 초과 정산은 결과를 커밋하지 않고 예약 비용을 불확실 비용으로 보존한다.
+            if outcome == "uncertain":
                 connection.execute(
                     """
                     UPDATE remote_budgets
@@ -112,6 +111,20 @@ class BudgetLedger:
                     WHERE run_id = ?
                     """,
                     (reservation.cost_micros, reservation.cost_micros, reservation.run_id),
+                )
+            elif over_budget:
+                # 실제 비용이 한도를 넘은 경우 실제 청구 추정치를 그대로 불확실 비용으로 기록해
+                # 비용을 과소 보고하지 않고 이후 예약도 막는다.
+                connection.execute(
+                    """
+                    UPDATE remote_budgets
+                    SET reserved_requests = reserved_requests - 1,
+                        reserved_cost_micros = reserved_cost_micros - ?,
+                        uncertain_requests = uncertain_requests + 1,
+                        uncertain_cost_micros = uncertain_cost_micros + ?
+                    WHERE run_id = ?
+                    """,
+                    (reservation.cost_micros, actual_cost_micros, reservation.run_id),
                 )
         if over_budget:
             raise BudgetExceeded("실제 비용이 원격 비용 한도를 초과해 결과를 커밋할 수 없습니다.")
@@ -138,14 +151,17 @@ def estimate_request_cost_micros(
     max_tokens_per_request: int,
     price_input_per_million_usd: float,
     price_output_per_million_usd: float,
+    input_bytes: int = 0,
 ) -> int:
     """요청 1건의 보수적 최대 추정 비용(마이크로 USD).
 
-    입력·출력 양쪽에 각각 max_tokens가 쓰인다고 가정해 예약한다(과대 추정 허용).
-    토큰 수 × 백만분율 가격 = 마이크로 USD.
+    입력은 UTF-8 바이트 수를 토큰 수의 보수적 상한으로 보고, 출력은 max_tokens까지 쓴다고 가정한다.
     """
     if max_tokens_per_request <= 0:
         return 0
     return int(
-        ceil(max_tokens_per_request * (price_input_per_million_usd + price_output_per_million_usd))
+        ceil(
+            max(0, input_bytes) * price_input_per_million_usd
+            + max_tokens_per_request * price_output_per_million_usd
+        )
     )

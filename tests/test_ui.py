@@ -113,6 +113,9 @@ def test_ui_review_flow_requires_token_and_records_audit(seeded_client: TestClie
     assert denied.status_code == 403
     assert 'role="alert"' in denied.text
     assert "로컬 검토 권한이 없습니다" in denied.text
+    korean_token = seeded_client.post(url, data={**form, "review_token": "한글토큰"})
+    assert korean_token.status_code == 403
+    assert 'role="alert"' in korean_token.text
     detail = seeded_client.get(f"/proposals/{proposal['id']}").json()
     assert detail["status"] == "PENDING_REVIEW"
 
@@ -154,7 +157,7 @@ def test_ui_review_rejects_stale_digest_and_rerenders_fresh_digest(
         },
     )
     assert response.status_code == 409
-    assert "이전 digest로 판정할 수 없습니다" in response.text
+    assert "이전 제안은 판정할 수 없으니" in response.text
     assert 'role="alert"' in response.text
     detail = seeded_client.get(f"/proposals/{proposal['id']}").json()
     assert detail["status"] == "PENDING_REVIEW"

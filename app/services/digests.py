@@ -68,12 +68,23 @@ def compute_digests(
                 "sha256": doc["sha256"],
                 "text": doc["text"],
             }
+    policy_context = {
+        doc_id: {
+            "version": doc["version"],
+            "effective_date": doc["effective_date"],
+            "policy_key": doc["policy_key"],
+            "sha256": doc["sha256"],
+            "text": doc["text"],
+        }
+        for doc_id, doc in sorted(documents.items())
+    }
     document_digest = sha256_text(canonical_json(document_repr))
     input_digest = sha256_text(
         canonical_json(
             {
                 "question": question_digest(question),
                 "documents": document_digest,
+                "policy_context": policy_context,
             }
         )
     )

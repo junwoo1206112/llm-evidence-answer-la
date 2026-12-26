@@ -108,12 +108,17 @@ class RemoteProvider:
     def max_cost_micros(self) -> int:
         return int(round(self.settings.remote_max_estimated_cost_usd * 1_000_000))
 
-    @property
-    def reserved_cost_micros(self) -> int:
+    def _estimate_request_cost_micros(self, request_body: dict[str, Any]) -> int:
+        input_bytes = 0
+        for message in request_body.get("messages", []):
+            content = message.get("content") if isinstance(message, dict) else ""
+            if isinstance(content, str):
+                input_bytes += len(content.encode("utf-8"))
         return estimate_request_cost_micros(
             max_tokens_per_request=self.settings.remote_max_tokens_per_request,
             price_input_per_million_usd=self.settings.remote_price_input_per_million_usd,
             price_output_per_million_usd=self.settings.remote_price_output_per_million_usd,
+            input_bytes=input_bytes,
         )
 
     def _prompt_template(self) -> str:
@@ -188,13 +193,20 @@ class RemoteProvider:
         documents: dict[str, dict] | None = None,
     ) -> ProposalDraft:
         candidates = candidates or []
+        try:
+            request_body = self._build_request(question, candidates, documents)
+        except Exception as exc:  # noqa: BLE001 - 요청 준비 실패는 예약 전에 HOLD로 매핑
+            raise ProviderError(
+                "bad_output", "원격 요청을 준비하지 못했습니다(프롬프트·후보 문서 확인)."
+            ) from exc
         self.ledger.ensure_budget(
             budget_run_id,
             max_requests=self.settings.remote_max_requests,
             max_cost_micros=self.max_cost_micros,
         )
+        reservation_cost_micros = self._estimate_request_cost_micros(request_body)
         try:
-            reservation = self.ledger.reserve(budget_run_id, self.reserved_cost_micros)
+            reservation = self.ledger.reserve(budget_run_id, reservation_cost_micros)
         except BudgetExceeded as exc:
             raise ProviderError("budget_exceeded", str(exc)) from exc
 
@@ -204,9 +216,7 @@ class RemoteProvider:
             "Content-Type": "application/json",
             "Accept": "application/json",
         }
-        body = json.dumps(
-            self._build_request(question, candidates, documents), ensure_ascii=False
-        ).encode("utf-8")
+        body = json.dumps(request_body, ensure_ascii=False).encode("utf-8")
         try:
             response = self.transport(url, headers, body, self.settings.remote_timeout_seconds)
         except ProviderError as exc:
@@ -276,16 +286,23 @@ class RemoteProvider:
             self.ledger.settle(reservation, outcome="uncertain")
             raise ProviderError("bad_output", "원격 제공자 답변이 비어 있습니다.")
 
-        usage = outer.get("usage", {}) if isinstance(outer, dict) else {}
+        usage = outer.get("usage") if isinstance(outer, dict) else None
         try:
-            if usage is None:
-                usage = {}
             if not isinstance(usage, dict):
-                raise TypeError("usage must be an object")
-            prompt_tokens = int(usage.get("prompt_tokens", 0) or 0)
-            completion_tokens = int(usage.get("completion_tokens", 0) or 0)
-            if prompt_tokens < 0 or completion_tokens < 0:
-                raise ValueError("negative token usage")
+                raise ValueError("usage is required")
+            if "prompt_tokens" not in usage or "completion_tokens" not in usage:
+                raise ValueError("usage token fields are required")
+            prompt_tokens = usage["prompt_tokens"]
+            completion_tokens = usage["completion_tokens"]
+            if (
+                not isinstance(prompt_tokens, int)
+                or isinstance(prompt_tokens, bool)
+                or not isinstance(completion_tokens, int)
+                or isinstance(completion_tokens, bool)
+                or prompt_tokens < 0
+                or completion_tokens < 0
+            ):
+                raise ValueError("usage tokens must be non-negative integers")
         except (TypeError, ValueError) as exc:
             self.ledger.settle(reservation, outcome="uncertain")
             raise ProviderError("bad_output", "토큰 사용량 형식이 올바르지 않습니다.") from exc

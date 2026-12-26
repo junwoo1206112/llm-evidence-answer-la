@@ -136,15 +136,15 @@
     <input type="hidden" name="idempotency_key" value="{{ fresh_idempotency_key }}" />
     <label>판정
       <select name="verdict" required>
-        <option value="APPROVE">승인 (APPROVE)</option>
-        <option value="REJECT">반려 (REJECT)</option>
+        <option value="APPROVE" {% if form_values.verdict != "REJECT" %}selected{% endif %}>승인 (APPROVE)</option>
+        <option value="REJECT" {% if form_values.verdict == "REJECT" %}selected{% endif %}>반려 (REJECT)</option>
       </select>
     </label>
     <label>검토자 별칭
-      <input type="text" name="reviewer_alias" maxlength="40" required placeholder="reviewer-a" />
+      <input type="text" name="reviewer_alias" maxlength="40" required placeholder="reviewer-a" value="{{ form_values.reviewer_alias or '' }}" />
     </label>
     <label>사유
-      <textarea name="reason" maxlength="500" rows="2" required placeholder="주변 문단과 정책 버전을 대조한 결과"></textarea>
+      <textarea name="reason" maxlength="500" rows="2" required placeholder="주변 문단과 정책 버전을 대조한 결과">{{ form_values.reason or '' }}</textarea>
     </label>
     <label>로컬 검토 토큰
       <input type="password" name="review_token" required autocomplete="off" placeholder="REVIEW_TOKEN 값" />

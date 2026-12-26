@@ -89,6 +89,31 @@ def test_create_question_and_validation_errors(client: TestClient) -> None:
     assert duplicate.status_code == 409
     assert duplicate.json()["error"]["code"] == "E_CONFLICT"
 
+    cross_id_collision = client.post(
+        "/questions",
+        json={
+            "id": "Q-CUSTOM-2",
+            "text": "다른 질문",
+            "subquestions": [{"id": "Q-CUSTOM-1-a", "text": "충돌"}],
+        },
+    )
+    assert cross_id_collision.status_code == 409
+    assert cross_id_collision.json()["error"]["code"] == "E_CONFLICT"
+
+    blank_sub_id = client.post(
+        "/questions",
+        json={"text": "빈 ID", "subquestions": [{"id": "   ", "text": "항목"}]},
+    )
+    assert blank_sub_id.status_code == 422
+
+    origin_blocked = client.post(
+        "/questions",
+        json={"text": "교차 출처", "subquestions": [{"text": "항목"}]},
+        headers={"Origin": "https://evil.example"},
+    )
+    assert origin_blocked.status_code == 403
+    assert origin_blocked.json()["error"]["code"] == "E_FORBIDDEN"
+
     invalid = client.post("/questions", json={"text": "  ", "subquestions": [{"text": "항목"}]})
     assert invalid.status_code == 422
     assert invalid.json()["error"]["code"] == "E_VALIDATION"
@@ -123,7 +148,14 @@ def test_fixture_proposal_gate_and_events(seeded_client: TestClient) -> None:
 
 
 def test_remote_provider_is_disabled_by_default(seeded_client: TestClient) -> None:
-    response = seeded_client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+    unauthorized = seeded_client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+    assert unauthorized.status_code == 403
+    assert unauthorized.json()["error"]["code"] == "E_FORBIDDEN"
+    response = seeded_client.post(
+        "/questions/Q-01/proposals",
+        json={"provider_mode": "remote"},
+        headers={"X-Review-Token": "test-review-token"},
+    )
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "E_PROVIDER_DISABLED"
 
@@ -256,6 +288,13 @@ def test_digest_mismatch_after_question_or_document_change_is_rejected(
     rejected = seeded_client.post(url, json=review_request(proposal), headers=TOKEN_HEADERS)
     assert rejected.status_code == 409
     assert rejected.json()["error"]["code"] == "E_CONFLICT"
+    fresh_digest_attempt = seeded_client.post(
+        url,
+        json=review_request(stale, key="fresh-digest-but-stale-proposal"),
+        headers=TOKEN_HEADERS,
+    )
+    assert fresh_digest_attempt.status_code == 409
+    assert fresh_digest_attempt.json()["error"]["code"] == "E_CONFLICT"
     after = seeded_client.get(f"/proposals/{proposal['id']}").json()
     assert after["status"] == "PENDING_REVIEW"
     assert after["reviews"] == []
@@ -271,6 +310,14 @@ def test_old_proposal_after_hidden_question_edit_blocks_approval(seeded_client: 
         headers=TOKEN_HEADERS,
     )
     assert response.status_code == 409
+    stale_detail = seeded_client.get(f"/proposals/{proposal['id']}").json()
+    assert stale_detail["digest_stale"] is True
+    fresh_attempt = seeded_client.post(
+        f"/proposals/{proposal['id']}/reviews",
+        json=review_request(stale_detail, key="fresh-after-question-edit"),
+        headers=TOKEN_HEADERS,
+    )
+    assert fresh_attempt.status_code == 409
 
 
 def test_audit_and_review_tables_are_append_only(seeded_client: TestClient) -> None:
@@ -291,6 +338,21 @@ def test_audit_and_review_tables_are_append_only(seeded_client: TestClient) -> N
     ):
         with pytest.raises(sqlite3.DatabaseError), db.write() as connection:
             connection.execute(statement)
+    with pytest.raises(sqlite3.DatabaseError), db.write() as connection:
+        connection.execute(
+            "INSERT OR REPLACE INTO audit_events "
+            "(id, proposal_id, event_type, actor, payload_json, payload_digest, created_at) "
+            "VALUES (1, ?, 'TAMPER', 'x', '{}', 'x', 'x')",
+            (proposal["id"],),
+        )
+    with pytest.raises(sqlite3.DatabaseError), db.write() as connection:
+        connection.execute(
+            "INSERT OR REPLACE INTO reviews "
+            "(id, proposal_id, reviewer_alias, verdict, reason, proposal_digest, document_digest, "
+            "idempotency_key, request_digest, created_at) "
+            "VALUES (1, ?, 'x', 'APPROVE', 'x', 'x', 'x', 'other-key', 'x', 'x')",
+            (proposal["id"],),
+        )
 
 
 def test_review_api_returns_404_for_unknown_proposal(seeded_client: TestClient) -> None:

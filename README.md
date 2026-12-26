@@ -69,7 +69,7 @@ python -m venv .venv
 pip install -e ".[dev]"
 
 python tools/generate_dataset.py --check
-python -m pytest -q                  # 107 passed (2026-12-26, Python 3.12.10, Windows 11)
+python -m pytest -q                  # 108 passed (2026-12-26, Python 3.12.10, Windows 11)
 python -m app.evaluate --report artifacts/evaluation_report.json   # 새 run_id로 실행. 기준선 보고서는 fixture-baseline-20261226
 
 # 로컬 검토 토큰(공유 로컬 권한, 사용자 인증 아님)
@@ -122,7 +122,8 @@ JSON API 오류는 항상 `{"error": {"code", "message", "details?"}}` 형식이
 
 ```bash
 # Docker daemon이 있는 환경에서 실행할 명령 (현재 환경 미검증)
-docker compose up --build                      # http://127.0.0.1:8000/health
+# REVIEW_TOKEN은 필수이며 공유 로컬 권한이다(개별 사용자 인증 아님). Compose는 127.0.0.1에만 바인딩한다.
+REVIEW_TOKEN=local-demo-review-token docker compose up --build   # http://127.0.0.1:8000/health
 docker compose exec -T gateway python -m app.evaluate --report artifacts/evaluation_report.json --run-id docker-check
 docker compose down
 ```
@@ -131,8 +132,12 @@ docker compose down
 
 - 기본은 `fixture`이며 원격 요청을 하지 않는다. 원격 모드는 `ALLOW_REMOTE_LLM=true`, API 키, 허용 모델,
   고정 base URL, 요청 수·토큰·비용·가격·타임아웃 설정이 **모두** 있어야 한다.
+- 원격 제안 생성은 비용이 발생할 수 있으므로 `X-Review-Token`(UI는 검토 토큰 입력)이 필요하다. fixture 제안 생성은 토큰 없이 가능하다.
+- 브라우저 상태 변경 요청은 `Origin`·`Sec-Fetch-Site` 검사로 교차 출처 폼 전송을 403으로 거부한다. 이는 로컬 토큰·CSRF 토큰 기반 개별 사용자 인증을 대체하지 않는다.
 - 예산은 SQLite 원장에서 `BEGIN IMMEDIATE`로 원자 예약하고, 타임아웃·429·5xx는 예약 비용을 불확실 비용으로
-  보존한다. 재시도는 별도 예약이며 실패·예산 초과는 모두 HOLD 사유로 남는다.
+  보존한다. 예약은 요청 프롬프트 UTF-8 바이트 수(입력 토큰 보수적 상한)와 출력 `max_tokens`를 합산해 계산한다.
+  응답 `usage`가 없거나 비정상이면 `PROVIDER_BAD_OUTPUT` HOLD이며, 정산 비용이 한도를 넘으면 결과를 커밋하지 않고
+  실제 비용을 불확실 비용으로 기록한 뒤 `PROVIDER_BUDGET_EXCEEDED` HOLD로 끝낸다.
 - 계약 상세: [docs/REMOTE_PROVIDER.md](docs/REMOTE_PROVIDER.md)
 
 ## 문서
@@ -140,7 +145,7 @@ docker compose down
 - [OpenSpec 제안](openspec/changes/build-evidence-answer-lab/proposal.md) · [설계](openspec/changes/build-evidence-answer-lab/design.md) · [스펙](openspec/changes/build-evidence-answer-lab/specs/answer-review/spec.md) · [작업 목록](openspec/changes/build-evidence-answer-lab/tasks.md)
 - [평가 계획(Phase 0 잠금 포함)](docs/EVALUATION_PLAN.md) · [설계 교차 검토](docs/PHASE_REVIEW.md)
 - [원격 LLM 계약](docs/REMOTE_PROVIDER.md)
-- 페이즈별 검토 기록: [Phase 0](docs/reviews/phase-0.md), [Phase 1](docs/reviews/phase-1.md), [Phase 2](docs/reviews/phase-2.md), [Phase 3](docs/reviews/phase-3.md), [Phase 4](docs/reviews/phase-4.md), [Phase 5](docs/reviews/phase-5.md)
+- 페이즈별 검토 기록: [Phase 0](docs/reviews/phase-0.md), [Phase 1](docs/reviews/phase-1.md), [Phase 2](docs/reviews/phase-2.md), [Phase 3](docs/reviews/phase-3.md), [Phase 4](docs/reviews/phase-4.md), [Phase 5](docs/reviews/phase-5.md), [최종 A/B/C 교차 검증](docs/reviews/final-cross-review.md)
 - [인수인계](docs/HANDOFF.md)
 
 ## 비범위

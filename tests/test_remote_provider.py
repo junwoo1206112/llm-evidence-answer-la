@@ -15,6 +15,7 @@ from app.services.providers.remote import RemoteProvider, TransportResponse
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 SECRET_KEY = "sk-test-secret-key-1234567890"
+REMOTE_HEADERS = {"X-Review-Token": "test-review-token"}
 
 
 def load_proposal_payload(qid: str = "Q-01") -> dict:
@@ -30,7 +31,7 @@ def remote_settings(settings: Settings, **overrides) -> Settings:
         remote_model="gpt-4.1-mini",
         remote_max_requests=2,
         remote_max_tokens_per_request=1000,
-        remote_max_estimated_cost_usd=0.01,
+        remote_max_estimated_cost_usd=0.1,
         remote_timeout_seconds=5.0,
         remote_price_input_per_million_usd=1.0,
         remote_price_output_per_million_usd=2.0,
@@ -72,7 +73,9 @@ def test_remote_disabled_without_full_settings(settings: Settings) -> None:
     response_app = create_app(settings)
     with TestClient(response_app) as client:
         client.app.state.service.seed_fixtures()
-        disabled = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        disabled = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
     assert disabled.status_code == 403
     assert disabled.json()["error"]["code"] == "E_PROVIDER_DISABLED"
 
@@ -81,7 +84,9 @@ def test_remote_disabled_without_full_settings(settings: Settings) -> None:
     app = create_app(partial)
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
-        response = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        response = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "E_PROVIDER_DISABLED"
 
@@ -90,7 +95,9 @@ def test_disallowed_api_base_url_is_rejected(settings: Settings) -> None:
     app = create_app(remote_settings(settings, remote_api_base="https://evil.example/v1"))
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
-        response = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        response = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
     assert response.status_code == 403
     assert "허용되지 않은" in response.json()["error"]["message"]
 
@@ -99,7 +106,15 @@ def test_remote_success_records_usage_cost_and_keeps_key_out_of_storage(settings
     app, calls, ledger, _remote_settings = build_app(settings, lambda *_: ok_response())
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
-        response = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        unauthorized = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        assert unauthorized.status_code == 403
+        assert unauthorized.json()["error"]["code"] == "E_FORBIDDEN"
+        assert calls == []
+        response = client.post(
+            "/questions/Q-01/proposals",
+            json={"provider_mode": "remote"},
+            headers=REMOTE_HEADERS,
+        )
         assert response.status_code == 201, response.text
         body = response.json()
         assert body["status"] == "PENDING_REVIEW"
@@ -164,7 +179,9 @@ def test_remote_failures_become_hold_with_reason_and_uncertain_cost(
     app, calls, ledger, _remote = build_app(settings, lambda *_: response)
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
-        created = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        created = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
         assert created.status_code == 201, created.text
         body = created.json()
         assert body["status"] == "HOLD"
@@ -173,7 +190,7 @@ def test_remote_failures_become_hold_with_reason_and_uncertain_cost(
         assert len(calls) == 1
         snapshot = ledger.snapshot("run-test")
         assert snapshot["uncertain_requests"] == 1
-        assert snapshot["uncertain_cost_micros"] == 3000
+        assert snapshot["uncertain_cost_micros"] > 0
         assert snapshot["reserved_requests"] == 0
         assert snapshot["used_requests"] == 0
         assert SECRET_KEY not in created.text
@@ -185,30 +202,43 @@ def test_remote_timeout_becomes_hold_and_keeps_uncertain_cost(settings: Settings
     )
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
-        created = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        created = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
         assert created.status_code == 201
         assert created.json()["status"] == "HOLD"
         assert created.json()["reason_codes"] == ["PROVIDER_TIMEOUT"]
         assert len(calls) == 1
         snapshot = ledger.snapshot("run-test")
         assert snapshot["uncertain_requests"] == 1
-        assert snapshot["uncertain_cost_micros"] == 3000
+        assert snapshot["uncertain_cost_micros"] > 0
         assert snapshot["reserved_cost_micros"] == 0
 
 
 def test_remote_bad_output_empty_answer_is_hold(settings: Settings) -> None:
+    valid_content = load_proposal_payload("Q-01")
     bad_responses = [
         TransportResponse(
             status=200,
             body=b'{"choices":[{"message":{"content":"{\\"answer_sentences\\":[],\\"item_judgments\\":[]}"}}]}',
             headers={},
         ),
-        TransportResponse(
-            status=200,
-            body=b'{"choices":[{"message":{"content":"{\\"answer_sentences\\":[{\\"text\\":\\"x\\",\\"subquestion_ids\\":[\\"Q-01-a\\"],\\"source_document_id\\":\\"L2\\",\\"source_version\\":\\"2.0\\",\\"start\\":0,\\"end\\":1,\\"excerpt\\":\\"x\\"}],\\"item_judgments\\":[{\\"subquestion_id\\":\\"Q-01-a\\",\\"verdict\\":\\"SUPPORTED\\",\\"reason\\":\\"r\\"}]}"}}],"usage":{"prompt_tokens":"not-an-int","completion_tokens":5}}',
-            headers={},
-        ),
     ]
+    for usage in (
+        None,
+        {},
+        {"prompt_tokens": -1, "completion_tokens": 2},
+        {"completion_tokens": 2},
+    ):
+        outer: dict = {
+            "model": "gpt-4.1-mini-2026-snapshot",
+            "choices": [{"message": {"content": json.dumps(valid_content, ensure_ascii=False)}}],
+        }
+        if usage is not None:
+            outer["usage"] = usage
+        bad_responses.append(
+            TransportResponse(status=200, body=json.dumps(outer).encode("utf-8"), headers={})
+        )
     for index, bad in enumerate(bad_responses):
         run_id = f"run-bad-{index}"
         app, _calls, ledger, _remote = build_app(
@@ -216,11 +246,54 @@ def test_remote_bad_output_empty_answer_is_hold(settings: Settings) -> None:
         )
         with TestClient(app) as client:
             client.app.state.service.seed_fixtures()
-            created = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+            created = client.post(
+                "/questions/Q-01/proposals",
+                json={"provider_mode": "remote"},
+                headers=REMOTE_HEADERS,
+            )
             assert created.status_code == 201
             assert created.json()["status"] == "HOLD"
             assert created.json()["reason_codes"] == ["PROVIDER_BAD_OUTPUT"]
             assert ledger.snapshot(run_id)["uncertain_requests"] == 1
+
+
+def test_remote_malformed_subquestion_type_becomes_gate_hold_not_500(
+    settings: Settings,
+) -> None:
+    malformed = {
+        "answer_sentences": [
+            {
+                "text": "연차 15일",
+                "subquestion_ids": [{}],
+                "source_document_id": "L2",
+                "source_version": "2.0",
+                "start": 0,
+                "end": 1,
+                "excerpt": "x",
+            }
+        ],
+        "item_judgments": [{"subquestion_id": "Q-01-a", "verdict": "SUPPORTED", "reason": "r"}],
+    }
+    outer = {
+        "model": "gpt-4.1-mini-2026-snapshot",
+        "choices": [{"message": {"content": json.dumps(malformed, ensure_ascii=False)}}],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+    }
+    response = TransportResponse(status=200, body=json.dumps(outer).encode("utf-8"), headers={})
+    app, _calls, ledger, _remote = build_app(settings, lambda *_: response)
+    with TestClient(app) as client:
+        client.app.state.service.seed_fixtures()
+        created = client.post(
+            "/questions/Q-01/proposals",
+            json={"provider_mode": "remote"},
+            headers=REMOTE_HEADERS,
+        )
+        assert created.status_code == 201
+        assert created.json()["status"] == "HOLD"
+        assert "INVALID_SENTENCE" in created.json()["reason_codes"]
+        snapshot = ledger.snapshot("run-test")
+        assert snapshot["used_requests"] == 1
+        assert snapshot["reserved_requests"] == 0
 
 
 def test_remote_transport_exception_maps_to_unavailable_and_uncertain(settings: Settings) -> None:
@@ -229,14 +302,16 @@ def test_remote_transport_exception_maps_to_unavailable_and_uncertain(settings: 
     )
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
-        created = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        created = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
         assert created.status_code == 201
         assert created.json()["status"] == "HOLD"
         assert created.json()["reason_codes"] == ["PROVIDER_UNAVAILABLE"]
         assert len(calls) == 1
         snapshot = ledger.snapshot("run-test")
         assert snapshot["uncertain_requests"] == 1
-        assert snapshot["uncertain_cost_micros"] == 3000
+        assert snapshot["uncertain_cost_micros"] > 0
 
 
 def test_remote_output_still_passes_evidence_gate(settings: Settings) -> None:
@@ -244,7 +319,9 @@ def test_remote_output_still_passes_evidence_gate(settings: Settings) -> None:
     app, _calls, _ledger, _remote = build_app(settings, lambda *_: ok_response(invalid))
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
-        created = client.post("/questions/Q-11/proposals", json={"provider_mode": "remote"})
+        created = client.post(
+            "/questions/Q-11/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
         assert created.status_code == 201
         body = created.json()
         assert body["provider_mode"] == "remote"
@@ -264,10 +341,14 @@ def test_remote_budget_exhaustion_prevents_second_external_call(settings: Settin
     )
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
-        first = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        first = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
         assert first.status_code == 201
         assert first.json()["reason_codes"] == ["PROVIDER_UNAVAILABLE"]
-        second = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+        second = client.post(
+            "/questions/Q-01/proposals", json={"provider_mode": "remote"}, headers=REMOTE_HEADERS
+        )
         assert second.status_code == 201
         assert second.json()["status"] == "HOLD"
         assert second.json()["reason_codes"] == ["PROVIDER_BUDGET_EXCEEDED"]
@@ -342,7 +423,7 @@ def test_budget_ledger_rejects_commit_over_budget_and_keeps_uncertain(settings: 
     assert snapshot["reserved_requests"] == 0
     assert snapshot["reserved_cost_micros"] == 0
     assert snapshot["uncertain_requests"] == 1
-    assert snapshot["uncertain_cost_micros"] == 500
+    assert snapshot["uncertain_cost_micros"] == 2000
 
 
 def test_uncertain_cost_blocks_when_cost_budget_would_be_exceeded(settings: Settings) -> None:
@@ -369,7 +450,9 @@ def test_concurrent_remote_requests_share_single_request_budget(settings: Settin
 
     def worker() -> None:
         barrier.wait(timeout=5)
-        proposal = service.create_proposal("Q-01", provider_mode="remote")
+        proposal = service.create_proposal(
+            "Q-01", provider_mode="remote", review_token="test-review-token"
+        )
         with lock:
             statuses.append(proposal["status"] + ":" + ",".join(proposal["reason_codes"]))
 

@@ -268,6 +268,8 @@ class ReviewService:
                 raise ValidationError("하위 질문 형식이 올바르지 않습니다.")
             if not sub_text:
                 raise ValidationError("하위 질문 텍스트는 비어 있을 수 없습니다.")
+            if not sub_id:
+                raise ValidationError("하위 질문 ID는 비어 있을 수 없습니다.")
             if sub_id in sub_ids:
                 raise ValidationError("하위 질문 ID가 중복되었습니다.")
             sub_ids.add(sub_id)
@@ -290,11 +292,14 @@ class ReviewService:
                     now,
                 ),
             )
-            for ordinal, (sub_id, sub_text) in enumerate(normalized_subs):
-                connection.execute(
-                    "INSERT INTO subquestions (id, question_id, ordinal, text) VALUES (?, ?, ?, ?)",
-                    (sub_id, question_id, ordinal, sub_text),
-                )
+            try:
+                for ordinal, (sub_id, sub_text) in enumerate(normalized_subs):
+                    connection.execute(
+                        "INSERT INTO subquestions (id, question_id, ordinal, text) VALUES (?, ?, ?, ?)",
+                        (sub_id, question_id, ordinal, sub_text),
+                    )
+            except sqlite3.IntegrityError as exc:
+                raise ConflictError(f"하위 질문 ID가 이미 존재합니다: {sub_id}") from exc
         return self.get_question(question_id)
 
     def candidates(self, question_id: str) -> list[dict[str, Any]]:
@@ -319,8 +324,17 @@ class ReviewService:
             return self.remote_provider
         raise ValidationError(f"알 수 없는 provider_mode입니다: {provider_mode}")
 
-    def create_proposal(self, question_id: str, provider_mode: str | None = None) -> dict[str, Any]:
+    def create_proposal(
+        self,
+        question_id: str,
+        provider_mode: str | None = None,
+        *,
+        review_token: str | None = None,
+    ) -> dict[str, Any]:
         mode = provider_mode or "fixture"
+        if mode == "remote":
+            # 비용이 발생할 수 있는 원격 제안 생성은 로컬 검토 권한이 있어야 한다.
+            self._require_review_token(review_token)
         provider = self._provider_for(mode)
         with self.db.read() as connection:
             question = self._question(connection, question_id)
@@ -343,6 +357,15 @@ class ReviewService:
             latency_ms = (perf_counter() - started) * 1000.0
             return self._create_provider_failure_proposal(
                 question, documents, mode, exc, latency_ms
+            )
+        except Exception:  # noqa: BLE001 - 제공자 처리의 예상치 못한 실패도 HOLD로 기록
+            latency_ms = (perf_counter() - started) * 1000.0
+            return self._create_provider_failure_proposal(
+                question,
+                documents,
+                mode,
+                ProviderError("unavailable", "제공자 처리 중 예상치 못한 오류가 발생했습니다."),
+                latency_ms,
             )
         latency_ms = (perf_counter() - started) * 1000.0
         assert isinstance(draft, ProposalDraft)
@@ -557,11 +580,16 @@ class ReviewService:
             raise ForbiddenError(
                 "로컬 검토 권한이 설정되지 않았습니다. REVIEW_TOKEN 환경 변수를 설정하세요."
             )
-        if (
-            not review_token
-            or not isinstance(review_token, str)
-            or not hmac.compare_digest(review_token, expected)
-        ):
+        try:
+            supplied_bytes = (
+                (review_token or "").encode("utf-8") if isinstance(review_token, str) else b""
+            )
+            matches = bool(review_token) and hmac.compare_digest(
+                supplied_bytes, expected.encode("utf-8")
+            )
+        except (TypeError, ValueError):
+            matches = False
+        if not matches:
             raise ForbiddenError(
                 "로컬 검토 권한이 없습니다. reviewer_alias만으로는 승인할 수 없습니다."
             )
@@ -634,6 +662,10 @@ class ReviewService:
                     model_id=row["model_id"],
                     model_version=row["model_version"],
                 )
+                if row["digest"] != digests["proposal_digest"]:
+                    raise ConflictError(
+                        "제안·질문·원문이 변경되었습니다. 이전 제안은 판정할 수 없으니 새 제안을 생성하세요."
+                    )
                 if proposal_digest != digests["proposal_digest"]:
                     raise ConflictError(
                         "제안·질문·원문이 변경되어 이전 digest로 판정할 수 없습니다. 새로고침 후 다시 시도하세요."

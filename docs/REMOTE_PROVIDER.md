@@ -32,11 +32,18 @@
 - **리다이렉트·프록시 금지:** 기본 transport는 `urllib` opener에 `ProxyHandler({})`와 리다이렉트 거부 핸들러를
   사용한다. 3xx 응답은 따라가지 않고 `PROVIDER_UNAVAILABLE` HOLD로 기록한다.
 - **키 비노출:** Authorization 헤더는 전송에만 쓰고 응답·오류 메시지·감사 payload·DB·예산 원장에 남기지 않는다.
+- **원격 제안 생성 권한:** 비용이 발생하는 `provider_mode="remote"` 제안 생성은 `X-Review-Token`(UI는 검토 토큰 입력)이 필요하다.
+  교차 출처 브라우저 상태 변경 요청(`Origin`/`Sec-Fetch-Site`)은 403으로 거부한다. 이는 개별 사용자 인증·CSRF 토큰을 대체하지 않는다.
 - **예산 원자 예약:** `remote_budgets` 테이블과 `BEGIN IMMEDIATE` 트랜잭션으로 요청 수와 비용을 원자적으로 예약한다.
   남은 요청이 1건일 때 동시 호출 중 1건만 외부로 나간다.
-- **불확실 비용 보존:** 타임아웃·429·5xx·리다이렉트·비정상 응답처럼 실제 청구 여부를 알 수 없으면 예약 비용을
-  한도에서 반환하지 않고 `uncertain_requests`·`uncertain_cost_micros`로 남긴다. 재시도도 새로 예약하며 한도를
-  소비한다. 예약 실패 시 외부 호출 없이 `PROVIDER_BUDGET_EXCEEDED` HOLD를 만든다.
+- **입력 토큰 보수적 예약:** 예약 비용은 요청 프롬프트 UTF-8 바이트 수를 입력 토큰 상한으로 보고 `REMOTE_MAX_TOKENS_PER_REQUEST` 출력까지
+  합산한다. 실제 응답의 `usage.prompt_tokens`·`usage.completion_tokens`가 없거나 음수·비정수가 나온 경우(정수 필드 누락 포함)는
+  `PROVIDER_BAD_OUTPUT` HOLD로 처리하고 예약 비용을 불확실 비용으로 보존한다.
+- **불확실 비용 보존:** 타임아웃·408·429·5xx·리다이렉트·비정상 응답·요청 준비 실패는 실제 청구 여부를 알 수 없으므로 예약 비용을
+  한도에서 반환하지 않고 `uncertain_requests`·`uncertain_cost_micros`로 남긴다. 재시도도 새로 예약하며 한도를 소비한다.
+  예약 실패 시 외부 호출 없이 `PROVIDER_BUDGET_EXCEEDED` HOLD를 만든다.
+- **정산 한도 강제:** 실제 정산 비용이 남은 비용 한도를 넘으면 PENDING_REVIEW로 커밋하지 않고, 예약을 불확실로 전환하며 실제 비용을
+  `uncertain_cost_micros`에 기록해 과소 보고하지 않은 채 `PROVIDER_BUDGET_EXCEEDED` HOLD를 만든다. 이후 예약은 한도 초과로 거부된다.
 - **실패의 HOLD 처리:** `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`, `PROVIDER_UNAVAILABLE`,
   `PROVIDER_BAD_OUTPUT`, `PROVIDER_BUDGET_EXCEEDED` 사유로 제안을 HOLD로 저장한다. 조용한 fixture fallback은 없다.
 - **원격 출력도 게이트 통과 필수:** 원격 응답의 문장·항목 판정도 같은 span·버전·충돌·메타데이터 게이트를 통과해야

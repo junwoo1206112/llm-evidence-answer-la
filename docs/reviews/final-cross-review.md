@@ -35,11 +35,28 @@
 - **예상 승인 성공률·근거 적합성 수기 판정:** 이번 fixture 평가에서 측정하지 않음을 `docs/EVALUATION_PLAN.md`와 한계에 명시했다.
 - **레거시 절대 경로·PII 검사 보강:** `--check`의 PII 검사는 테스트에서 수행하고, `--check` 자체에는 추가하지 않았다.
 
+## 2차 보안·정확성 재검토 반영 (B expert FAIL → 보완)
+
+초기 반영 후 B 전문가가 다시 읽기 전용으로 검토해 다음 결함을 찾았다. 모두 수정하고 회귀 테스트를 보강했다.
+
+| ID | 문제 | 조치 |
+|---|---|---|
+| B-H1 | 문서·질문 변경 후 현재 재계산 digest를 보내면 stale 제안도 승인 가능 | 저장된 `digest`와 현재 계산 digest가 다르면 요청 digest와 무관하게 409 거부. 신규 digest 제출 시도·질문 수정 후 재시도 테스트 추가 |
+| B-H2 | 원격 응답에 `usage`가 없으면 토큰 0·비용 0으로 커밋 | `usage.prompt_tokens`·`completion_tokens`가 음수 아닌 정수로 반드시 있어야 하며 없거나 비정상이면 불확실 비용으로 정산하고 `PROVIDER_BAD_OUTPUT` HOLD |
+| B-H3 | 예약 비용이 입력 토큰을 무시하고, 초과 정산을 예약 비용으로 과소 기록 | 요청 프롬프트 UTF-8 바이트를 입력 토큰 상한으로 포함해 예약. 초과 정산은 실제 비용을 불확실 비용으로 기록하고 `PROVIDER_BUDGET_EXCEEDED` HOLD |
+| B-H4 | 비정상 하위 항목 타입이 500, 프롬프트 파일 문제·게이트 예외가 예약 누수/500 | 게이트가 문자열이 아닌 하위 항목 ID를 사유 코드로 거부. 원격 요청 준비(프롬프트 읽기 포함)를 예약 전에 수행하고 실패 시 예약 없이 `PROVIDER_BAD_OUTPUT` HOLD. 제공자 처리의 예상치 못한 예외도 `ProviderError`로 HOLD |
+| B-H5 | digest가 인용 문서만 묶어 새 정책 버전 추가를 감지 못함 | input digest에 전체 문서 정책 문맥(모든 문서 버전·정책 키·해시·본문)을 포함해 문서 추가·변경 시 기존 제안이 stale이 됨 |
+| B-H6 | 원격 제안 생성이 인증 없이 비용을 쓰고 Compose가 알려진 토큰·전체 인터페이스로 열림 | 원격 제안 생성에 `X-Review-Token`/UI 토큰 필수. `Origin`/`Sec-Fetch-Site` 교차 출처 상태 변경 403 미들웨어. Compose는 `127.0.0.1:8000` 바인딩과 필수 `REVIEW_TOKEN` 환경 변수 요구 |
+| B-M1 | 비ASCII 토큰 비교 시 500 | UTF-8 바이트로 `hmac.compare_digest` 비교. UI 폼 한글 토큰 403 테스트 |
+| B-M2 | 공백·충돌 하위 질문 ID와 UI 리뷰 길이 검증 우회 | 공백 ID 422, 질문 간 ID 충돌 409, UI 리뷰는 `ReviewCreate` Pydantic 검증 재사용 |
+| B-M3 | 500 응답 보안 헤더 누락, UI bool span 오판 | 500 응답에 보안 헤더 부착. UI span 검증에서 bool 거부 |
+| B-M4 | `INSERT OR REPLACE`가 append-only 트리거를 우회 | SQLite 연결에 `PRAGMA recursive_triggers = ON` 적용, REPLACE 시도 차단 테스트 추가 |
+
 ## 최종 검증 (로컬, 2026-12-26, Windows 11, Python 3.12.10)
 
 | 검증 | 결과 |
 |---|---|
-| `python -m pytest -q` | **107 passed** |
+| `python -m pytest -q` | **108 passed** |
 | `python -m ruff format --check .` / `ruff check .` | 통과 |
 | `python tools/generate_dataset.py --check` | `dataset_version=evidence-answer-lab-2026-12-26.1`, 16문서·32질문(dev 16/eval 16) 일치 |
 | `python -m app.evaluate --report artifacts/evaluation_report.json --run-id fixture-baseline-20261226` | `passed=True`, `status_match=1.0`, `reason_match=1.0`, `hold_recall=1.0 (9/9)`, `false_hold_rate=0.0 (0/7)`, `citation_span_validity=1.0` (fixture 계약 검증) |

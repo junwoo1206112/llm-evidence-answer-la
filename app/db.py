@@ -138,6 +138,7 @@ class Database:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA busy_timeout = 5000")
+        connection.execute("PRAGMA recursive_triggers = ON")
         return connection
 
     def initialize(self) -> None:

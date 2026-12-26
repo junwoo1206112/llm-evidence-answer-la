@@ -46,7 +46,7 @@
 | 검증 | 결과 |
 |---|---|
 | `python -m app.evaluate --report artifacts/evaluation_report.json --run-id fixture-baseline-20261226` | `status_match=1.0`, `reason_match=1.0`, `hold_recall=1.0 (9/9)`, `false_hold_rate=0.0 (0/7)`, `citation_span_validity=1.0`, `passed=True` |
-| `python -m pytest -q` | 102 passed at Phase 4 completion; after final A/B/C fixes 107 passed (`test_evaluation.py` 10개 포함) — `docs/reviews/final-cross-review.md` |
+| `python -m pytest -q` | 102 passed at Phase 4 completion; after final A/B/C fixes 108 passed (`test_evaluation.py` 10개 포함) — `docs/reviews/final-cross-review.md` |
 | lock 변조 | `provider_proposals.json` 수정 후 `EvaluationLockError`로 실행 거부 |
 | 재집계·결정론 | raw_cases 재집계 = 보고서 지표, 두 run의 지표·원시 결과(timing 제외) 동일 |
 | 분모 0/소표본 | 빈 사례는 `value: null`, 5건 소표본은 `minimum_cases_met=false`, `passed=false` |

@@ -87,7 +87,7 @@
 
 ## Seed 요약
 
-- 산출물: `app/`, `tools/generate_dataset.py`, `fixtures/`(합성 16문서·32질문·gold·lock), `tests/` 107개,
+- 산출물: `app/`, `tools/generate_dataset.py`, `fixtures/`(합성 16문서·32질문·gold·lock), `tests/` 108개,
   `docs/reviews/phase-0.md`~`phase-5.md`, `docs/HANDOFF.md`, `docs/REMOTE_PROVIDER.md`, `README.md`, Docker/CI 파일.
 - OpenSpec: `change/build-evidence-answer-lab` strict 검증 통과, 미완료 태스크가 남아 아카이브하지 않음.
 - 남은 수용 작업: Phase 2 수동 접근성 확인, Phase 3 실제 API 소수 호출, Phase 5 Docker/원격 CI/영상/공개, Phase 6 별도 제안.

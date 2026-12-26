@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 
@@ -37,6 +38,60 @@ SECURITY_HEADERS = {
     "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     "X-Robots-Tag": "noindex, nofollow",
 }
+
+
+class SameOriginMiddleware:
+    """브라우저 상태 변경 요청의 교차 출처 폼 전송(CSRF)을 완화한다.
+
+    Origin 헤더가 있으면 Host와 일치해야 하고, Sec-Fetch-Site가 cross-site면 거부한다.
+    로컬 토큰·별칭은 인증이 아니므로 교차 출처 요청을 먼저 차단한다.
+    """
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http" or scope.get("method") in {"GET", "HEAD", "OPTIONS"}:
+            await self.app(scope, receive, send)
+            return
+        headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        blocked = False
+        site = headers.get(b"sec-fetch-site", b"").decode("latin-1").strip().lower()
+        if site == "cross-site":
+            blocked = True
+        origin = headers.get(b"origin")
+        if origin is not None:
+            from urllib.parse import urlsplit
+
+            host = headers.get(b"host", b"").decode("latin-1").strip().lower()
+            try:
+                netloc = urlsplit(origin.decode("latin-1")).netloc.lower()
+            except ValueError:
+                netloc = ""
+            if not host or netloc != host:
+                blocked = True
+        if blocked:
+            body = json.dumps(
+                {
+                    "error": {
+                        "code": "E_FORBIDDEN",
+                        "message": "교차 출처 상태 변경 요청은 허용되지 않습니다.",
+                    }
+                },
+                ensure_ascii=False,
+            ).encode("utf-8")
+            response_headers = [
+                (b"content-type", b"application/json; charset=utf-8"),
+                (b"content-length", str(len(body)).encode("ascii")),
+                *(
+                    (key.encode("latin-1"), value.encode("latin-1"))
+                    for key, value in SECURITY_HEADERS.items()
+                ),
+            ]
+            await send({"type": "http.response.start", "status": 403, "headers": response_headers})
+            await send({"type": "http.response.body", "body": body})
+            return
+        await self.app(scope, receive, send)
 
 
 class SecurityHeadersMiddleware:
@@ -90,6 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.service = service
     app.state.templates = templates
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SameOriginMiddleware)
 
     @app.exception_handler(AppError)
     async def app_error_handler(request: Request, exc: AppError):
@@ -129,6 +185,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logger.exception("unhandled error path=%s", request.url.path)
         return JSONResponse(
             status_code=500,
+            headers=SECURITY_HEADERS,
             content={
                 "error": {
                     "code": "E_INTERNAL",

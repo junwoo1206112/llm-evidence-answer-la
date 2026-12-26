@@ -73,6 +73,11 @@ def gate_proposal(
             continue
         sub_id = judgment.get("subquestion_id")
         verdict = judgment.get("verdict")
+        if not isinstance(sub_id, str) or not sub_id:
+            reasons.append(
+                GateReason("INVALID_PROPOSAL_FORMAT", "하위 항목 ID는 문자열이어야 합니다.")
+            )
+            continue
         if sub_id not in subquestions:
             reasons.append(
                 GateReason(
@@ -157,6 +162,15 @@ def gate_proposal(
             sub_ids = []
         valid_ids: list[str] = []
         for sub_id in sub_ids:
+            if not isinstance(sub_id, str) or not sub_id:
+                reasons.append(
+                    GateReason(
+                        "INVALID_SENTENCE",
+                        "답변 문장이 참조하는 하위 항목 ID는 문자열이어야 합니다.",
+                        sentence_index=index,
+                    )
+                )
+                continue
             if sub_id not in subquestions:
                 reasons.append(
                     GateReason(
