@@ -4,6 +4,8 @@
 
 `Web UI → FastAPI → SQLite`가 상태를 소유한다. `retriever`는 버전이 고정된 합성 문서에서 후보를 찾고 `provider`가 구조화 제안을 만든다. `gate`는 원문 span·문서 버전·질문 항목·정책 충돌·형식을 검사한다. `review`는 서버가 검증한 동일 제안 해시에 대해 사람 판정을 기록한다. `evaluation`은 저장된 run을 읽어 결과를 계산한다. 모델과 검색 문서는 DB 상태를 직접 바꾸지 못한다.
 
+Phase 5 재현 증거는 Docker 이미지 빌드, 컨테이너 health와 시드 건수, 컨테이너 내부 fixture 평가, 브라우저 동작 영상의 실제 파일·길이, 원격 CI 실행 URL을 별도 기록한다. 로컬 확인과 원격 CI를 같은 완료 상태로 합치지 않는다. 모바일 표는 표 내부에서 가로 스크롤되도록 하고 읽을 수 있는 열 너비를 유지한다.
+
 ## 데이터 계약
 
 fixture 평가 run manifest에는 `pyproject.toml` 해시와 Python·OS 식별자를 함께 저장한다. 보고서 공개 전 별도 표준 라이브러리 검증 도구가 보고서·manifest의 run 결속, 파일 해시, 원시 사례 기반 주요 지표의 분자·분모·값을 독립 계산한다. 검증 기록에는 두 산출물의 경로와 SHA-256을 남긴다. 이 검증은 원시 사례의 진실성이나 실제 LLM 품질을 보증하지 않는다.
@@ -16,6 +18,8 @@ fixture 평가 run manifest에는 `pyproject.toml` 해시와 Python·OS 식별�
 - `EvalRun(run_id, code_sha, dataset_sha, prompt_sha, provider_mode, model_id, model_version_or_snapshot, token_usage, estimated_cost, started_at)`: fixture와 원격 모드를 섞지 않는다.
 
 ## 상태 전이
+
+브라우저 폼의 same-origin 검사에서 `Referrer-Policy: no-referrer`가 만든 `Origin: null`은 `Sec-Fetch-Site: same-origin`이 함께 있을 때만 허용한다. Fetch Metadata가 없거나 `cross-site`이면 거부하고, 구체적인 Origin이 있을 때는 Host와 비교한다. 이는 공유 로컬 검토 토큰을 개별 신원 인증으로 바꾸지 않는다.
 
 `NEW → PROPOSED → PENDING_REVIEW → APPROVED | REJECTED` 또는 `NEW/PROPOSED → HOLD`. 게이트 실패와 제공자 오류는 HOLD다. HOLD는 수정된 새 제안과 재검증 없이는 승인할 수 없다. 질문·문서·프롬프트·제안이 바뀌면 기존 승인 digest가 맞지 않아 무효다. 한 제안에 중복 검토 요청이 오면 멱등키로 동일 결과를 반환하거나 충돌을 명시한다.
 

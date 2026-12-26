@@ -43,7 +43,8 @@ SECURITY_HEADERS = {
 class SameOriginMiddleware:
     """브라우저 상태 변경 요청의 교차 출처 폼 전송(CSRF)을 완화한다.
 
-    Origin 헤더가 있으면 Host와 일치해야 하고, Sec-Fetch-Site가 cross-site면 거부한다.
+    Origin 헤더가 있으면 Host와 일치해야 한다. 단 no-referrer 브라우저 폼의
+    Origin: null은 Sec-Fetch-Site: same-origin이 있을 때만 허용한다.
     로컬 토큰·별칭은 인증이 아니므로 교차 출처 요청을 먼저 차단한다.
     """
 
@@ -63,13 +64,17 @@ class SameOriginMiddleware:
         if origin is not None:
             from urllib.parse import urlsplit
 
-            host = headers.get(b"host", b"").decode("latin-1").strip().lower()
-            try:
-                netloc = urlsplit(origin.decode("latin-1")).netloc.lower()
-            except ValueError:
-                netloc = ""
-            if not host or netloc != host:
-                blocked = True
+            if origin.strip().lower() == b"null":
+                if site != "same-origin":
+                    blocked = True
+            else:
+                host = headers.get(b"host", b"").decode("latin-1").strip().lower()
+                try:
+                    netloc = urlsplit(origin.decode("latin-1")).netloc.lower()
+                except ValueError:
+                    netloc = ""
+                if not host or netloc != host:
+                    blocked = True
         if blocked:
             body = json.dumps(
                 {

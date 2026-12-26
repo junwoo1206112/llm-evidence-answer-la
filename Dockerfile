@@ -16,6 +16,7 @@ COPY pyproject.toml README.md ./
 COPY app ./app
 COPY fixtures ./fixtures
 COPY scripts ./scripts
+COPY tools/verify_fixture_report.py ./tools/verify_fixture_report.py
 
 RUN pip install --no-cache-dir . \
     && mkdir -p /app/data /app/artifacts \

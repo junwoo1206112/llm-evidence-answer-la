@@ -1,5 +1,9 @@
 # Phase 5 — 제출물·재현 (부분 완료)
 
+후속 상태: Docker daemon을 시작해 이미지 빌드·healthy·컨테이너 평가/검산을 확인하고 실제 브라우저 54.92초 영상을 만들었다.
+원격 CI·공개 링크는 여전히 미완료다. 최신 증거는 `docs/reviews/phase-5-followup.md`를 참조한다.
+아래는 최초 Phase 5 시점의 기록이다.
+
 - 날짜: 2026-12-26
 - 상태: **부분 완료.** Dockerfile·Compose·.dockerignore·CI 워크플로·README·HANDOFF를 작성했으나
   **Docker 이미지 빌드·실행, 원격 CI, 45~60초 영상, 공개 링크는 실제로 확인하지 않았다.**

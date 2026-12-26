@@ -1,8 +1,9 @@
 # 인수인계 — Evidence Answer Lab
 
 - 최신화: 2026-12-26
-- 현재 상태: Phase 0~4 완료(로컬 검증). Phase 5는 Dockerfile·Compose·CI 워크플로·README·HANDOFF 파일만 작성했으며
-  Docker 이미지 빌드·컨테이너 실행, 원격 CI 실행, 45~60초 영상, 공개 링크는 **미검증·미완료**다(Docker daemon 미실행).
+- 현재 상태: Phase 0~4 완료(로컬 검증). Phase 5는 Docker 이미지 빌드·healthy·컨테이너 내부 fixture 평가/독립 검산,
+  Playwright Chromium 브라우저 점검, 54.92초 실제 화면 영상을 로컬에서 확인했다(`docs/reviews/phase-5-followup.md`).
+  원격 CI 실행, 공개 앱 배포, 스크린리더 수동 확인은 **미검증·미완료**다.
   Phase 3의 실제 외부 LLM API 호출은 하지 않았고, 원격 소표본 평가 runner는 오프라인 transport로만 검증했다. Phase 6은 별도 OpenSpec 변경이 필요해 시작하지 않았다.
 - 원칙: 상태·홍보 수치는 실제 실행 증거가 있을 때만 바꾼다. fixture 평가는 계약 검증이지 LLM 품질이 아니다.
 - Phase 4 후속: 현재 코드 fixture run `fixture-phase4-independent-20261226`의 보고서·manifest를
@@ -18,7 +19,7 @@
   - 서버 렌더링 UI(`app/api/pages.py`, `app/templates/`)
   - 잠긴 평가 CLI(`app/evaluate.py`)
   - 잠긴 eval 질문만 지정해 별도 원격 소표본 run을 만드는 CLI(`app/evaluate_remote.py`); 주입 transport 테스트만 완료, 실제 API 미호출
-- 테스트: `tests/` 108 passed (2026-12-26, Python 3.12.10, Windows 11)
+- 테스트: `tests/` 121 passed (2026-12-26, Python 3.12.10, Windows 11)
 - 검토·평가 기록: `docs/reviews/phase-0.md`~`phase-5.md`, `docs/EVALUATION_PLAN.md`, `docs/PHASE_REVIEW.md`
 - 평가 산출물(로컬 재생성, git 미추적): `artifacts/evaluation_report.json`, `artifacts/run_manifest_fixture-baseline-20261226.json`
 
@@ -44,7 +45,7 @@ ruff format --check .
 ruff check .
 ```
 
-- 기대 기준선: 108 passed, 데이터셋 16문서·32질문(dev 16/eval 16), fixture 평가 `passed=True`,
+- 현재 로컬 검증: 121 passed, 데이터셋 16문서·32질문(dev 16/eval 16), fixture 평가 `passed=True`,
   `status_match=1.0`, `reason_match=1.0`, `hold_recall=1.0 (9/9)`, `false_hold_rate=0.0 (0/7)`, `citation_span_validity=1.0`.
 
 ## 로컬 UI 확인 절차
@@ -60,10 +61,9 @@ uvicorn app.asgi:app --reload
 
 1. **Phase 3 실제 API 호출(미수행):** 제공자 가격 출처를 실행 당일 확인하고 로컬 키·요청 수·비용 상한을 설정한 뒤 소수 호출로 구조화 응답,
    429/5xx, 타임아웃, 비정상 출력을 확인하고 별도 원격 평가 run으로 기록한다. fixture 수치와 합치지 않는다.
-2. **Phase 2 수동 접근성 확인:** 실제 브라우저 키보드 탐색·모바일 화면·스크린리더 수동 확인은 미수행이다.
-3. **Phase 5 남은 것:** Docker daemon이 있는 환경에서 `docker compose up --build`·health·컨테이너 내 평가 실행 확인,
-   원격 CI 실제 실행(워크플로 파일만 있음, push 필요), 45~60초 데모 영상, 공개 링크. Docker 파일은 있으나 이 환경에서는
-   빌드·실행하지 못했으며 실패 원인은 `docs/reviews/phase-5.md`에 기록했다.
+2. **Phase 2 수동 접근성 확인:** Chromium 자동 브라우저 키보드·모바일 검사는 통과했지만 스크린리더 수동 확인과 모바일 실기기 확인은 미수행이다.
+3. **Phase 5 남은 것:** 공개 GitHub 저장소 `junwoo1206112/llm-evidence-answer-la`가 생성됐다. CI 실제 실행 링크와 공개 앱 배포 링크는 아직 없다.
+   Docker와 영상의 로컬 증거는 `docs/reviews/phase-5-followup.md`, 포트폴리오 카드 초안은 `docs/PORTFOLIO_CARD.md` 참조.
 4. **Phase 6 모델 서빙(선택):** 별도 OpenSpec 변경 제안으로 `/predict` 계약·자료·측정 기준을 먼저 정한 뒤 진행한다.
 
 ## 다음 변경 절차

@@ -1,6 +1,6 @@
 # 단계별 작업 목록
 
-체크 표시 규칙: 실제 산출물·실행 명령·날짜·증거 경로가 있을 때만 `[x]`로 바꾼다. 현재 **Phase 0~4 로컬 구현·검증 완료**, Phase 5는 문서·파일만 있고 Docker 빌드·원격 CI·영상·공개 링크 미검증, Phase 3 실제 API 호출·Phase 2 수동 접근성 확인 미수행, Phase 6 미시작. 상세는 각 항목의 괄호와 `docs/reviews/phase-*.md`를 따른다.
+체크 표시 규칙: 실제 산출물·실행 명령·날짜·증거 경로가 있을 때만 `[x]`로 바꾼다. 현재 **Phase 0~4 로컬 구현·검증 완료**, Phase 5는 Docker·로컬 브라우저·영상 검증을 마쳤으나 원격 CI·공개 앱 배포가 미완료다. Phase 3 실제 API 호출·Phase 2 스크린리더 수동 확인은 미수행, Phase 6은 미시작이다. 상세는 각 항목의 괄호와 `docs/reviews/phase-*.md`를 따른다.
 
 ## Phase 0 — 자료·기준
 
@@ -24,7 +24,7 @@
 - [x] 질문 항목, 답변 문장, 전후 문단과 출처를 나란히 표시. (`app/templates/proposal.html`, `tests/test_ui.py::test_question_page_shows_candidates_and_creates_proposal`)
 - [x] 검토자·사유 필수, 승인/반려, 사건 순서 감사 화면. (`tests/test_ui.py::test_ui_review_flow_requires_token_and_records_audit`)
 - [x] HOLD 사유와 새 제안 경로, 문장↔출처 범위·전후 문단·문서 버전/적용일·상충 사유 표시. 별칭의 신원 한계 표시. (`tests/test_ui.py::test_hold_proposal_page_shows_item_reasons_and_no_review_form`, `test_digest_mismatch_and_span_mismatch_are_visible`)
-- [ ] 키보드·모바일 화면과 오류 메시지 확인. 별칭 인증의 한계 표시. (오류 메시지·구조·CSS는 자동 테스트 완료. 실제 브라우저 키보드·모바일 실기기 수동 확인은 아직 수행하지 않음 — `docs/reviews/phase-2.md`)
+- [ ] 키보드·모바일 화면과 오류 메시지 확인. 별칭 인증의 한계 표시. (Playwright Chromium 실제 브라우저에서 키보드·390px 모바일·오류·HOLD 화면 11개 점검 통과. 스크린리더 수동 확인과 모바일 실기기 확인은 미수행 — `docs/reviews/phase-5-followup.md`)
 
 ## Phase 3 — 원격 LLM 선택 모드
 
@@ -51,8 +51,10 @@
 
 ## Phase 5 — 제출물
 
-- [ ] Docker 재현, 자동 테스트/CI, 실제 동작 화면·45~60초 영상 확인. (**미완료**: Dockerfile·Compose·CI 워크플로·README·HANDOFF는 작성했으나 Docker daemon 미실행으로 이미지 빌드·컨테이너 실행 미검증, 원격 CI 미실행, 영상 미제작 — `docs/reviews/phase-5.md`)
-- [ ] 공개 링크와 검증 범위를 README·포트폴리오 카드에 반영. 구현하지 않은 기능은 기재하지 않음. (**미완료**: 공개 링크·포트폴리오 카드 없음. README에는 로컬 검증 범위와 미검증 항목만 기재)
+- [x] 실제 브라우저에서 발견한 `Origin: null` 동일 출처 폼 403을 계약·서버·회귀 테스트로 수정하고 교차 출처 차단을 재확인. (`app/main.py`, `tests/test_api.py`, Playwright 승인 흐름, `docs/reviews/phase-5-followup.md`)
+- [x] 모바일 표의 열 너비·표 내부 스크롤을 실제 브라우저에서 확인하고 키보드·오류 화면 점검 결과를 기록. 스크린리더 수동 확인은 별도 상태로 남김. (`app/static/style.css`, `app/templates/question.html`, `scripts/check_browser.py`, `artifacts/browser-check/result.json`)
+- [ ] Docker 재현, 자동 테스트/CI, 실제 동작 화면·45~60초 영상 확인. (**부분 완료**: Docker 빌드·healthy·시드 16/32·컨테이너 fixture 평가/독립 검산 확인, 로컬 121 tests, 54.92초 실제 브라우저 영상 확인. 원격 CI 실행 결과 확인 전 — `docs/reviews/phase-5-followup.md`)
+- [ ] 공개 링크와 검증 범위를 README·포트폴리오 카드에 반영. 구현하지 않은 기능은 기재하지 않음. (**부분 완료**: 공개 코드 저장소 생성·`docs/PORTFOLIO_CARD.md` 초안·README 검증 범위 갱신. 공개 앱 배포는 없음)
 
 ## Phase 6 — 틸다 지원용 선택 확장
 

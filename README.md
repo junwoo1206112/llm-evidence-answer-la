@@ -5,7 +5,8 @@
 고정 fixture로 재현되며, 원격 LLM 모드는 명시적 설정과 예산이 모두 있을 때만 켜진다.
 
 **상태(2026-12-26):** Phase 0~4 구현·로컬 검증 완료. Phase 3의 **실제 외부 LLM API 호출은 하지 않았고**,
-Phase 5는 Dockerfile·Compose·CI 워크플로·README·HANDOFF를 작성했지만 **Docker 빌드·실행, 원격 CI, 영상, 공개 링크는 미검증·미완료**다.
+Phase 5는 Docker 빌드·healthy·컨테이너 내부 fixture 평가/검산과 54.92초 실제 브라우저 영상을 로컬에서 확인했다.
+**원격 CI·공개 앱 배포는 미검증·미완료**이며 스크린리더 수동 확인도 남아 있다.
 Phase 6 모델 서빙 확장은 별도 OpenSpec 변경 전까지 시작하지 않는다.
 
 ## 기존 프로젝트와 구분
@@ -135,17 +136,25 @@ JSON API 오류는 항상 `{"error": {"code", "message", "details?"}}` 형식이
 ## Docker·CI·공개 상태
 
 - `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.github/workflows/ci.yml`은 저장소에 있다.
-- **미검증:** 이 환경에는 Docker daemon이 실행 중이지 않아 `docker compose build`가 실패했고 이미지 빌드·컨테이너 실행을 확인하지 못했다.
-  원격 CI도 push·PR을 하지 않아 실제 실행을 관찰하지 못했다. 아래 명령은 파일 기준이며 실행 증거가 아니다.
-- **미완료:** 45~60초 실제 동작 영상, 공개 링크·배포는 만들지 않았다. 공개 URL이나 "Docker/CI 검증 완료"를 주장하지 않는다.
+- **로컬 검증:** `docker compose build`·`up -d` 성공, 컨테이너 `healthy`, 합성 문서 16건·질문 32건,
+  컨테이너 내부 fixture 16건 `passed=True` 및 독립 검산 `verified=True`. Chromium 키보드·오류·모바일 11개 점검 통과.
+  실제 화면 영상 `artifacts/phase5-demo.webm`(Git 제외)은 54.92초다. [실행 증거](docs/reviews/phase-5-followup.md).
+- **공개 코드 저장소:** [GitHub](https://github.com/junwoo1206112/llm-evidence-answer-la)를 생성했다.
+  원격 CI는 아직 실행 결과를 확인하지 않았고, 스크린리더 수동 확인과 공개 앱 배포도 남아 있다.
+  `.github/workflows/ci.yml` 파일만으로 원격 CI 성공을 주장하지 않는다.
 
 ```bash
-# Docker daemon이 있는 환경에서 실행할 명령 (현재 환경 미검증)
+# Docker daemon이 있는 환경에서 재현할 명령
 # REVIEW_TOKEN은 필수이며 공유 로컬 권한이다(개별 사용자 인증 아님). Compose는 127.0.0.1에만 바인딩한다.
 REVIEW_TOKEN=local-demo-review-token docker compose up --build   # http://127.0.0.1:8000/health
 docker compose exec -T gateway python -m app.evaluate --report artifacts/evaluation_report.json --run-id docker-check
+docker compose exec -T gateway python tools/verify_fixture_report.py --report artifacts/evaluation_report.json --manifest artifacts/run_manifest_docker-check.json
 docker compose down
 ```
+
+로컬 브라우저 점검과 영상 재생성은 Playwright Python·Chromium을 설치한 환경에서
+`python scripts/check_browser.py`, `python scripts/record_demo.py`로 실행한다. 영상 생성에는 로컬
+`REVIEW_TOKEN` 환경 변수가 필요하다. `artifacts/` 파일과 로컬 DB는 Git에서 제외한다.
 
 ## 원격 LLM 선택 모드
 
@@ -168,6 +177,7 @@ docker compose down
 - [OpenSpec 제안](openspec/changes/build-evidence-answer-lab/proposal.md) · [설계](openspec/changes/build-evidence-answer-lab/design.md) · [스펙](openspec/changes/build-evidence-answer-lab/specs/answer-review/spec.md) · [작업 목록](openspec/changes/build-evidence-answer-lab/tasks.md)
 - [평가 계획(Phase 0 잠금 포함)](docs/EVALUATION_PLAN.md) · [설계 교차 검토](docs/PHASE_REVIEW.md)
 - [Phase 4 독립 검산 기록](docs/reviews/phase-4-independent-verification.md)
+- [Phase 5 Docker·브라우저·영상 증거](docs/reviews/phase-5-followup.md) · [포트폴리오 카드 초안](docs/PORTFOLIO_CARD.md)
 - [원격 LLM 계약](docs/REMOTE_PROVIDER.md) · [원격 runner 후속 증거](docs/reviews/remote-runner-followup.md)
 - 페이즈별 검토 기록: [Phase 0](docs/reviews/phase-0.md), [Phase 1](docs/reviews/phase-1.md), [Phase 2](docs/reviews/phase-2.md), [Phase 3](docs/reviews/phase-3.md), [Phase 4](docs/reviews/phase-4.md), [Phase 5](docs/reviews/phase-5.md), [최종 A/B/C 교차 검증](docs/reviews/final-cross-review.md)
 - [인수인계](docs/HANDOFF.md)

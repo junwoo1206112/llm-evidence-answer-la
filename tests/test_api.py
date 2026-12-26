@@ -114,6 +114,23 @@ def test_create_question_and_validation_errors(client: TestClient) -> None:
     assert origin_blocked.status_code == 403
     assert origin_blocked.json()["error"]["code"] == "E_FORBIDDEN"
 
+    null_origin_allowed = client.post(
+        "/questions",
+        json={"text": "동일 출처 브라우저 폼", "subquestions": [{"text": "항목"}]},
+        headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"},
+    )
+    assert null_origin_allowed.status_code == 201
+    for fetch_site in (None, "cross-site", "same-site"):
+        headers = {"Origin": "null"}
+        if fetch_site is not None:
+            headers["Sec-Fetch-Site"] = fetch_site
+        blocked = client.post(
+            "/questions",
+            json={"text": "차단 요청", "subquestions": [{"text": "항목"}]},
+            headers=headers,
+        )
+        assert blocked.status_code == 403
+
     invalid = client.post("/questions", json={"text": "  ", "subquestions": [{"text": "항목"}]})
     assert invalid.status_code == 422
     assert invalid.json()["error"]["code"] == "E_VALIDATION"

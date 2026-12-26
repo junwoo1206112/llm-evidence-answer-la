@@ -52,6 +52,11 @@
 - **WHEN** 로컬 검토 권한이 없는 호출자가 별칭만 제출해 승인하려 하면
 - **THEN** 서버는 승인을 거부하고 상태를 유지한다. 별칭은 인증된 신원으로 표시하지 않는다.
 
+#### Scenario: Same-origin browser form with null Origin
+
+- **WHEN** 브라우저가 `Referrer-Policy: no-referrer` 때문에 `Origin: null`을 보내되 `Sec-Fetch-Site: same-origin`인 로컬 폼을 제출하면
+- **THEN** 서버는 같은 출처 요청으로 처리한다. `Sec-Fetch-Site`가 없거나 `cross-site`인 `Origin: null` 요청과 다른 출처 Origin은 거부한다.
+
 ### Requirement: EA-04 Provider isolation
 
 기본 fixture 모드는 원격 요청을 해서는 안 된다(MUST NOT). 원격 LLM 모드는 명시적 설정과 비용 예산이 모두 필요하다(MUST).
@@ -113,3 +118,12 @@
 
 - **WHEN** 모델 서빙 경험을 포트폴리오에 기재하려 하면
 - **THEN** `/predict` 계약, Docker 실행, 모델 버전, 지연·오류 측정의 실제 증거가 있어야 한다.
+
+### Requirement: EA-07 Submission evidence
+
+Phase 5 완료 표시는 실제 Docker 실행, 원격 CI, 브라우저 시연 영상과 공개 위치를 확인한 뒤에만 해야 한다(SHALL).
+
+#### Scenario: Reproducible submission
+
+- **WHEN** 제출물을 완료로 표시하면
+- **THEN** 컨테이너 health·합성 자료 시드·컨테이너 내부 fixture 평가, 원격 CI 실행 링크, 실제 화면의 45~60초 영상, 공개 링크를 각각 기록한다. 일부만 확인했으면 해당 항목만 완료로 적고 Phase 5 전체는 미완료로 남긴다.
