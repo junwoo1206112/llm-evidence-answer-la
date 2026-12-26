@@ -13,11 +13,11 @@
 
 ## Phase 1 — 결정론적 MVP
 
-- [ ] FastAPI·SQLite 마이그레이션·fixture provider 구현.
-- [ ] span·버전·질문 항목·충돌·중복 요청 검사와 HTTP 테스트.
-- [ ] 질문/문서/제안 변경 후 승인 거절, HOLD 직접 승인 거절.
-- [ ] 일부 항목 미지원/불확실이면 전체 HOLD, 항목별 이유 표시. 동시 판정·멱등키 본문 충돌·감사 쓰기 실패 시 원자성 테스트.
-- [ ] 합성 질문 목록·검색 후보 조회 흐름과 로컬 검토 권한 검사. 별칭만으로 승인할 수 없는지 테스트.
+- [x] FastAPI·SQLite 마이그레이션·fixture provider 구현. (`app/db.py`, `app/services/providers/fixture.py`, `docs/reviews/phase-1.md`)
+- [x] span·버전·질문 항목·충돌·중복 요청 검사와 HTTP 테스트. (`app/services/gate.py`, `tests/test_gate.py`, `tests/test_api.py`)
+- [x] 질문/문서/제안 변경 후 승인 거절, HOLD 직접 승인 거절. (`tests/test_api.py::test_digest_mismatch_after_question_or_document_change_is_rejected`, `test_hold_proposal_cannot_be_approved_or_rejected_directly`)
+- [x] 일부 항목 미지원/불확실이면 전체 HOLD, 항목별 이유 표시. 동시 판정·멱등키 본문 충돌·감사 쓰기 실패 시 원자성 테스트. (`tests/test_api.py`, `tests/test_review_atomicity.py`)
+- [x] 합성 질문 목록·검색 후보 조회 흐름과 로컬 검토 권한 검사. 별칭만으로 승인할 수 없는지 테스트. (`tests/test_api.py::test_approval_requires_local_review_token_and_reason`, `test_candidates_are_ranked_and_retrieval_misses_are_empty`)
 
 ## Phase 2 — 검토 화면
 

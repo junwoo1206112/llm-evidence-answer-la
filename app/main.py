@@ -1,0 +1,139 @@
+"""FastAPI 앱 팩토리. 테스트는 Settings(...)로 격리한다."""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.api import pages, routes
+from app.config import Settings
+from app.db import Database
+from app.domain import APP_NAME, APP_VERSION
+from app.errors import AppError
+from app.services.review import ReviewService
+
+logger = logging.getLogger(__name__)
+
+CSP = (
+    "default-src 'none'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "form-action 'self'; "
+    "base-uri 'none'; "
+    "frame-ancestors 'none'"
+)
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CSP,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    "X-Robots-Tag": "noindex, nofollow",
+}
+
+
+class SecurityHeadersMiddleware:
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def wrapped_send(message):
+            if message.get("type") == "http.response.start":
+                headers = list(message.get("headers", []))
+                existing = {key.lower() for key, _ in headers}
+                for key, value in SECURITY_HEADERS.items():
+                    if key.lower().encode("latin-1") not in existing:
+                        headers.append((key.encode("latin-1"), value.encode("latin-1")))
+                if scope.get("path", "").startswith(("/questions", "/proposals", "/documents")):
+                    if b"cache-control" not in existing:
+                        headers.append((b"cache-control", b"no-store"))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, wrapped_send)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings.from_env()
+    settings.ensure_dirs()
+    db = Database(settings.db_path)
+    db.initialize()
+    service = ReviewService(settings, db)
+
+    templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+    pages.setup_filters(templates)
+
+    app = FastAPI(
+        title=APP_NAME,
+        version=APP_VERSION,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url="/openapi.json",
+    )
+    app.state.settings = settings
+    app.state.db = db
+    app.state.service = service
+    app.state.templates = templates
+    app.add_middleware(SecurityHeadersMiddleware)
+
+    @app.exception_handler(AppError)
+    async def app_error_handler(request: Request, exc: AppError):
+        return JSONResponse(status_code=exc.status_code, content=exc.to_body())
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(request: Request, exc: RequestValidationError):
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": {
+                    "code": "E_VALIDATION",
+                    "message": "요청 형식이 올바르지 않습니다.",
+                    "details": [
+                        {"loc": list(error.get("loc", [])), "msg": error.get("msg", "")}
+                        for error in exc.errors()
+                    ],
+                }
+            },
+        )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error_handler(request: Request, exc: StarletteHTTPException):
+        codes = {404: "E_NOT_FOUND", 405: "E_METHOD_NOT_ALLOWED"}
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={
+                "error": {
+                    "code": codes.get(exc.status_code, "E_INTERNAL"),
+                    "message": str(exc.detail),
+                }
+            },
+        )
+
+    @app.exception_handler(Exception)
+    async def internal_error_handler(request: Request, exc: Exception):
+        logger.exception("unhandled error path=%s", request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={
+                "error": {
+                    "code": "E_INTERNAL",
+                    "message": "서버 내부 오류가 발생했습니다. 잠시 후 다시 시도하세요.",
+                }
+            },
+        )
+
+    app.include_router(routes.router)
+    app.include_router(pages.router)
+    app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
+    return app
