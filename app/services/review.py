@@ -7,7 +7,6 @@ import json
 import sqlite3
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 from time import perf_counter
 from typing import Any
 
@@ -177,7 +176,9 @@ class ReviewService:
 
     def get_document(self, document_id: str) -> dict[str, Any]:
         with self.db.read() as connection:
-            row = connection.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
+            row = connection.execute(
+                "SELECT * FROM documents WHERE id = ?", (document_id,)
+            ).fetchone()
         if row is None:
             raise NotFoundError("문서를 찾을 수 없습니다.")
         return _doc_from_row(row)
@@ -251,7 +252,9 @@ class ReviewService:
             raise ValidationError("질문 텍스트는 필수입니다.")
         if not isinstance(subquestions, list) or not subquestions:
             raise ValidationError("하위 질문이 하나 이상 필요합니다.")
-        question_id = (payload.get("id") or "").strip() or f"Q-CUSTOM-{uuid.uuid4().hex[:8].upper()}"
+        question_id = (
+            payload.get("id") or ""
+        ).strip() or f"Q-CUSTOM-{uuid.uuid4().hex[:8].upper()}"
         sub_ids: set[str] = set()
         normalized_subs: list[tuple[str, str]] = []
         for index, raw in enumerate(subquestions):
@@ -271,7 +274,9 @@ class ReviewService:
             normalized_subs.append((sub_id, sub_text))
         now = utcnow()
         with self.db.write() as connection:
-            if connection.execute("SELECT 1 FROM questions WHERE id = ?", (question_id,)).fetchone():
+            if connection.execute(
+                "SELECT 1 FROM questions WHERE id = ?", (question_id,)
+            ).fetchone():
                 raise ConflictError(f"이미 존재하는 질문 ID입니다: {question_id}")
             connection.execute(
                 "INSERT INTO questions (id, text, dataset_split, policy_group, case_type, created_at) "
@@ -327,13 +332,18 @@ class ReviewService:
         try:
             if mode == "remote":
                 draft = provider.generate(
-                    question, candidates, budget_run_id=self.settings.remote_run_id
+                    question,
+                    candidates,
+                    budget_run_id=self.settings.remote_run_id,
+                    documents=documents,
                 )
             else:
                 draft = provider.generate(question, candidates)
         except ProviderError as exc:
             latency_ms = (perf_counter() - started) * 1000.0
-            return self._create_provider_failure_proposal(question, documents, mode, exc, latency_ms)
+            return self._create_provider_failure_proposal(
+                question, documents, mode, exc, latency_ms
+            )
         latency_ms = (perf_counter() - started) * 1000.0
         assert isinstance(draft, ProposalDraft)
         reasons = gate_proposal(question, draft.payload, documents)
@@ -426,7 +436,9 @@ class ReviewService:
         )
         proposal_id = f"P-{uuid.uuid4().hex[:12]}"
         now = utcnow()
-        reason_list = [{"code": code, "message": exc.message, "subquestion_id": None, "sentence_index": None}]
+        reason_list = [
+            {"code": code, "message": exc.message, "subquestion_id": None, "sentence_index": None}
+        ]
         with self.db.write() as connection:
             connection.execute(
                 """
@@ -471,7 +483,9 @@ class ReviewService:
 
     def get_proposal(self, proposal_id: str) -> dict[str, Any]:
         with self.db.read() as connection:
-            row = connection.execute("SELECT * FROM proposals WHERE id = ?", (proposal_id,)).fetchone()
+            row = connection.execute(
+                "SELECT * FROM proposals WHERE id = ?", (proposal_id,)
+            ).fetchone()
             if row is None:
                 raise NotFoundError("제안을 찾을 수 없습니다.")
             question = self._question(connection, row["question_id"])
@@ -516,7 +530,9 @@ class ReviewService:
 
     def events(self, proposal_id: str) -> list[dict[str, Any]]:
         with self.db.read() as connection:
-            if not connection.execute("SELECT 1 FROM proposals WHERE id = ?", (proposal_id,)).fetchone():
+            if not connection.execute(
+                "SELECT 1 FROM proposals WHERE id = ?", (proposal_id,)
+            ).fetchone():
                 raise NotFoundError("제안을 찾을 수 없습니다.")
             rows = connection.execute(
                 "SELECT * FROM audit_events WHERE proposal_id = ? ORDER BY id", (proposal_id,)
@@ -538,9 +554,13 @@ class ReviewService:
     def _require_review_token(self, review_token: str | None) -> None:
         expected = self.settings.review_token
         if not expected:
-            raise ForbiddenError("로컬 검토 권한이 설정되지 않았습니다. REVIEW_TOKEN 환경 변수를 설정하세요.")
-        if not review_token or not isinstance(review_token, str) or not hmac.compare_digest(
-            review_token, expected
+            raise ForbiddenError(
+                "로컬 검토 권한이 설정되지 않았습니다. REVIEW_TOKEN 환경 변수를 설정하세요."
+            )
+        if (
+            not review_token
+            or not isinstance(review_token, str)
+            or not hmac.compare_digest(review_token, expected)
         ):
             raise ForbiddenError(
                 "로컬 검토 권한이 없습니다. reviewer_alias만으로는 승인할 수 없습니다."
@@ -623,7 +643,9 @@ class ReviewService:
                         "HOLD 제안은 직접 승인하거나 반려할 수 없습니다. 새 제안을 생성해 재검증하세요."
                     )
                 if row["status"] in TERMINAL_STATUSES:
-                    raise ConflictError("이미 판정된 제안입니다. 새 제안이 필요하면 새로 생성하세요.")
+                    raise ConflictError(
+                        "이미 판정된 제안입니다. 새 제안이 필요하면 새로 생성하세요."
+                    )
                 try:
                     assert_transition("PENDING_REVIEW", target)
                 except InvalidTransition as exc:
@@ -633,7 +655,9 @@ class ReviewService:
                     (target, proposal_id),
                 )
                 if updated.rowcount != 1:
-                    raise ConflictError("다른 판정이 먼저 기록되었습니다. 새로고침 후 다시 시도하세요.")
+                    raise ConflictError(
+                        "다른 판정이 먼저 기록되었습니다. 새로고침 후 다시 시도하세요."
+                    )
                 now = utcnow()
                 try:
                     cursor = connection.execute(
@@ -698,7 +722,9 @@ class ReviewService:
     # ------------------------------------------------------------------ evaluation reads
     def get_evaluation_run(self, run_id: str) -> dict[str, Any] | None:
         with self.db.read() as connection:
-            row = connection.execute("SELECT * FROM eval_runs WHERE run_id = ?", (run_id,)).fetchone()
+            row = connection.execute(
+                "SELECT * FROM eval_runs WHERE run_id = ?", (run_id,)
+            ).fetchone()
         if row is None:
             return None
         return {

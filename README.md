@@ -5,7 +5,8 @@
 고정 fixture로 재현되며, 원격 LLM 모드는 명시적 설정과 예산이 모두 있을 때만 켜진다.
 
 **상태(2026-12-26):** Phase 0~4 구현·로컬 검증 완료. Phase 3의 **실제 외부 LLM API 호출은 하지 않았고**,
-Phase 5의 영상·공개 링크·원격 CI 실행은 미완료다. Phase 6 모델 서빙 확장은 별도 OpenSpec 변경 전까지 시작하지 않는다.
+Phase 5는 Dockerfile·Compose·CI 워크플로·README·HANDOFF를 작성했지만 **Docker 빌드·실행, 원격 CI, 영상, 공개 링크는 미검증·미완료**다.
+Phase 6 모델 서빙 확장은 별도 OpenSpec 변경 전까지 시작하지 않는다.
 
 ## 기존 프로젝트와 구분
 
@@ -50,8 +51,12 @@ Phase 5의 영상·공개 링크·원격 CI 실행은 미완료다. Phase 6 모�
 - 합성 평가 사례 16건·문서 8건의 작은 표본이며 실제 고객·업무 분포를 대표하지 않는다.
 - gold는 작성자 2회 자체 대조로 만들었고 독립 외부 사람 검토를 받지 않았다.
 - fixture 결과는 게이트·계약 검증이며 LLM 정확도·품질 지표가 아니다.
-- **실제 원격 LLM API 호출은 수행하지 않았다.** 원격 어댑터·예산 원장·429/5xx/타임아웃/비정상 출력 HOLD는
-  주입 transport 오프라인 테스트로만 검증했다. 실제 제공자 행동·실제 가격·실제 모델 품질은 미검증이다.
+- **실제 원격 LLM API 호출은 수행하지 않았고 원격 평가 runner도 아직 구현하지 않았다.** 원격 제안 저장만
+  `provider_mode`로 분리된다. 원격 어댑터·예산 원장·429/5xx/타임아웃/비정상 출력 HOLD는 주입 transport 오프라인
+  테스트로만 검증했으며 실제 제공자 행동·가격·모델 품질은 미검증이다.
+- fixture 평가 보고서의 `safety_gates_measured`는 `unauthorized_approved`만 측정한다. `stale_digest_approved`와
+  `key_exposure`는 이 run에서 측정하지 않으며 Phase 1/3 계약 테스트로 검증한다. `unauthorized_approved=0`도 평가 run이
+  승인 API를 호출하지 않는다는 설계에 기반한 값이다.
 - dev/eval을 정책군 단위로 분리해 다른 정책군으로의 일반화는 측정하지 않았다.
 - p50/p95 등 latency는 환경 의존이라 성능 주장에 쓰지 않는다.
 - `reviewer_alias`는 신원 인증이 아니다. `REVIEW_TOKEN`도 공유 로컬 권한이며 개별 사용자 인증·CSRF 방어가 아니다.
@@ -64,8 +69,8 @@ python -m venv .venv
 pip install -e ".[dev]"
 
 python tools/generate_dataset.py --check
-python -m pytest -q                  # 102 passed (2026-12-26, Python 3.12.10, Windows 11)
-python -m app.evaluate --report artifacts/evaluation_report.json --run-id fixture-baseline-20261226
+python -m pytest -q                  # 107 passed (2026-12-26, Python 3.12.10, Windows 11)
+python -m app.evaluate --report artifacts/evaluation_report.json   # 새 run_id로 실행. 기준선 보고서는 fixture-baseline-20261226
 
 # 로컬 검토 토큰(공유 로컬 권한, 사용자 인증 아님)
 $env:REVIEW_TOKEN="local-demo-review-token"   # PowerShell
@@ -73,9 +78,11 @@ python scripts/seed_demo.py
 uvicorn app.asgi:app --reload        # http://127.0.0.1:8000
 ```
 
-- `/`: 합성 질문 목록. `/ui/questions/{id}`: 후보 문서·제안 생성. `/ui/proposals/{id}`: 문장↔출처·주변 문단·항목별 사유·판정·감사.
+- `/`: 합성 질문 목록. `/ui/questions/{id}`: 후보 문서·제안 생성(원격이 설정된 경우 원격 provider 선택 가능). `/ui/proposals/{id}`: 문장↔출처·주변 문단·항목별/문장별 사유·판정·감사.
 - `/evaluation`: 최신 평가 run의 지표·대표 사례·한계.
-- 검토 흐름: 질문 선택 → fixture 제안 생성 → 게이트 통과 시 `PENDING_REVIEW`만 승인·반려 가능, `HOLD`는 새 제안으로 재검증.
+- 검토 흐름: 질문 선택 → fixture 제안 생성 → 게이트 통과 시 `PENDING_REVIEW`만 승인·반려 가능, `HOLD`는 직접 판정 불가.
+  **fixture는 같은 질문에 항상 같은 제안을 반환**하므로, 근거가 없거나 불확실한 질문은 HOLD가 정상이다. 새 제안은 질문·문서가 바뀌었거나
+  원격 provider가 설정된 경우에 의미가 있다.
 
 ## API 요약
 
@@ -93,7 +100,7 @@ uvicorn app.asgi:app --reload        # http://127.0.0.1:8000
 | GET | `/documents`, `/documents/{id}` | 합성 문서 메타·본문 |
 | GET | `/evaluation/runs/{run_id}` | 잠긴 평가 run의 manifest·보고서 |
 
-오류는 항상 `{"error": {"code", "message", "details?"}}` 형식이다. `HOLD` 직접 승인·stale digest·이미 판정된
+JSON API 오류는 항상 `{"error": {"code", "message", "details?"}}` 형식이다(UI 폼 오류는 HTML 페이지로 다시 렌더링). `HOLD` 직접 승인·stale digest·이미 판정된
 제안·멱등키 본문 불일치는 409 `E_CONFLICT`, 토큰 누락·불일치는 403 `E_FORBIDDEN`, 원격 모드 비활성은
 403 `E_PROVIDER_DISABLED`, 스키마 위반은 422 `E_VALIDATION`이다. 판정·감사 저장은 한 SQLite 트랜잭션이며
 감사 insert 실패 시 상태 변경도 롤백한다.
@@ -105,6 +112,20 @@ uvicorn app.asgi:app --reload        # http://127.0.0.1:8000
 `UNCERTAIN_CONTEXT`, `SUPERSEDED_DOCUMENT`, `POLICY_CONFLICT`, `INVALID_PROPOSAL_FORMAT`, `INVALID_SENTENCE`.
 원격 제공자 실패는 `PROVIDER_BUDGET_EXCEEDED`, `PROVIDER_TIMEOUT`, `PROVIDER_RATE_LIMITED`,
 `PROVIDER_UNAVAILABLE`, `PROVIDER_BAD_OUTPUT`, `PROVIDER_DISABLED`로 기록한다.
+
+## Docker·CI·공개 상태
+
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.github/workflows/ci.yml`은 저장소에 있다.
+- **미검증:** 이 환경에는 Docker daemon이 실행 중이지 않아 `docker compose build`가 실패했고 이미지 빌드·컨테이너 실행을 확인하지 못했다.
+  원격 CI도 push·PR을 하지 않아 실제 실행을 관찰하지 못했다. 아래 명령은 파일 기준이며 실행 증거가 아니다.
+- **미완료:** 45~60초 실제 동작 영상, 공개 링크·배포는 만들지 않았다. 공개 URL이나 "Docker/CI 검증 완료"를 주장하지 않는다.
+
+```bash
+# Docker daemon이 있는 환경에서 실행할 명령 (현재 환경 미검증)
+docker compose up --build                      # http://127.0.0.1:8000/health
+docker compose exec -T gateway python -m app.evaluate --report artifacts/evaluation_report.json --run-id docker-check
+docker compose down
+```
 
 ## 원격 LLM 선택 모드
 
@@ -119,7 +140,7 @@ uvicorn app.asgi:app --reload        # http://127.0.0.1:8000
 - [OpenSpec 제안](openspec/changes/build-evidence-answer-lab/proposal.md) · [설계](openspec/changes/build-evidence-answer-lab/design.md) · [스펙](openspec/changes/build-evidence-answer-lab/specs/answer-review/spec.md) · [작업 목록](openspec/changes/build-evidence-answer-lab/tasks.md)
 - [평가 계획(Phase 0 잠금 포함)](docs/EVALUATION_PLAN.md) · [설계 교차 검토](docs/PHASE_REVIEW.md)
 - [원격 LLM 계약](docs/REMOTE_PROVIDER.md)
-- 페이즈별 검토 기록: [Phase 0](docs/reviews/phase-0.md), [Phase 1](docs/reviews/phase-1.md), [Phase 2](docs/reviews/phase-2.md), [Phase 3](docs/reviews/phase-3.md), [Phase 4](docs/reviews/phase-4.md)
+- 페이즈별 검토 기록: [Phase 0](docs/reviews/phase-0.md), [Phase 1](docs/reviews/phase-1.md), [Phase 2](docs/reviews/phase-2.md), [Phase 3](docs/reviews/phase-3.md), [Phase 4](docs/reviews/phase-4.md), [Phase 5](docs/reviews/phase-5.md)
 - [인수인계](docs/HANDOFF.md)
 
 ## 비범위

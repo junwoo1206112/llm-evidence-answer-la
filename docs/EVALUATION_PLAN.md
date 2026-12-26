@@ -42,6 +42,10 @@ Phase 0 잠금 대상: 문서·정책군별 분리 목록, 유사 질문 점검 
   `item_verdict_match >= 0.9`, `hold_recall >= 1.0`, `false_hold_rate <= 0.0`,
   `citation_span_validity >= 1.0`, `gold_citation_match >= 1.0`, `unauthorized_approved == 0`.
 - 안전 관문(잠금): 무승인 승인 0, 버전·digest 변경 후 승인 0, 키 노출 0.
+  - 이 중 fixture 평가 run이 측정하는 것은 `unauthorized_approved`뿐이며, 나머지는 이 run에서 평가하지 않음(`N/A`)으로 공개한다.
+    승인 우회·stale digest·키 노출은 Phase 1/3 계약 테스트가 담당한다.
+  - `gold_citations_supported_cases`는 양성(기대 PENDING_REVIEW) 사례의 기대 인용 수(현재 11)이며, 문턱값은 8 이상이다.
+  - 기대 승인 성공률과 근거 적합성 수기 판정은 이번 fixture run에서 측정하지 않는다. 필요하면 별도 사람 검토·원격 run에서 기록한다.
 - 지표 단위: 사례(질문)별 기대 상태·사유 집합, 항목별 지원 판정, 양성 사례 인용 문장의 span 유효성,
   양성 사례 gold 인용 일치, HOLD recall/precision, 과잉 HOLD율, 승인 위반 수, 제공자 실패 수.
 - 실패 처리: 제공자 오류·빈 답변은 `HOLD`와 명시 사유로 기록하고 실패 목록·과잉 HOLD 분모에 포함한다.

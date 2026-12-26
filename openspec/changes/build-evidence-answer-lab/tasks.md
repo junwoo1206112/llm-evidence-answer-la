@@ -1,6 +1,6 @@
 # 단계별 작업 목록
 
-체크 표시 규칙: 실제 산출물·실행 명령·날짜·증거 경로가 있을 때만 `[x]`로 바꾼다. 현재 **Phase 0 완료**, Phase 1 이후 진행 상태는 각 항목 체크와 `docs/reviews/phase-*.md`를 따른다.
+체크 표시 규칙: 실제 산출물·실행 명령·날짜·증거 경로가 있을 때만 `[x]`로 바꾼다. 현재 **Phase 0~4 로컬 구현·검증 완료**, Phase 5는 문서·파일만 있고 Docker 빌드·원격 CI·영상·공개 링크 미검증, Phase 3 실제 API 호출·Phase 2 수동 접근성 확인 미수행, Phase 6 미시작. 상세는 각 항목의 괄호와 `docs/reviews/phase-*.md`를 따른다.
 
 ## Phase 0 — 자료·기준
 
@@ -30,20 +30,24 @@
 
 - [x] 허용 제공자/모델과 환경 변수 계약, 요청·토큰·비용 상한을 문서화. (`docs/REMOTE_PROVIDER.md`, `.env.example`, `app/config.py`, `docs/reviews/phase-3.md`)
 - [ ] 실제 API 소수 호출로 구조화 응답, 한도, 429/5xx, 타임아웃, 비정상 출력 확인. (**미수행**: 실제 API 키·과금·데이터 전송 승인 없음. 오프라인 주입 transport 테스트만 완료 — `docs/reviews/phase-3.md`)
-- [x] API 키·개인정보가 로그/DB/평가 산출물에 없는지 검사. fixture와 원격 run 분리. (`tests/test_remote_provider.py::test_remote_success_records_usage_cost_and_keeps_key_out_of_storage`, `provider_mode` 분리 저장; 평가 run 분리는 Phase 4)
-- [x] 동시 원격 요청의 요청 수·비용 예약, 타임아웃의 불확실 비용, 재시도 별도 예약을 테스트. (`tests/test_remote_provider.py::test_budget_ledger_concurrent_reservation_allows_only_one`, `test_uncertain_cost_and_retry_are_reserved_separately`, `test_concurrent_remote_requests_share_single_request_budget`)
+- [x] API 키·개인정보가 로그/DB/평가 산출물에 없는지 검사. fixture/원격 제안은 `provider_mode`로 분리 저장. (`tests/test_remote_provider.py::test_remote_success_records_usage_cost_and_keeps_key_out_of_storage` 확인 완료. 단, **원격 평가 run runner·분리는 미구현**이며 평가는 fixture 전용 — `docs/reviews/phase-3.md`)
+- [x] 동시 원격 요청의 요청 수·비용 예약, 타임아웃의 불확실 비용, 재시도 별도 예약을 테스트. (`tests/test_remote_provider.py::test_budget_ledger_concurrent_reservation_allows_only_one`, `test_uncertain_cost_and_retry_are_reserved_separately`, `test_budget_ledger_rejects_commit_over_budget_and_keeps_uncertain`, `test_concurrent_remote_requests_share_single_request_budget`)
+
+## Phase 3-후속 — 원격 평가 run (미완료)
+
+- [ ] 원격 LLM 평가 runner와 fixture와 분리된 원격 평가 run manifest(`provider_mode=remote`, 모델·토큰·비용·예산 기록) 구현·검증. (**미구현**: 현재 평가 CLI는 fixture 전용이며 원격 제안 저장만 `provider_mode`로 분리)
 
 ## Phase 4 — 평가
 
-- [x] 잠긴 평가셋 실행 전 코드·자료·프롬프트·모델 버전과 수용 기준 기록. (`fixtures/eval_lock.json`, run manifest의 `code_sha256`·`dataset_manifest_sha256`·`prompt_sha256`·`model_version`, `docs/reviews/phase-4.md`)
+- [x] 잠긴 평가셋 실행 전 자료·gold·프롬프트·잠금 계획을 고정하고, 실행 시 코드·자료·프롬프트·모델 버전과 수용 기준을 run manifest에 기록. (`fixtures/eval_lock.json` 사전 잠금 + `app/evaluate.py` manifest의 `code_sha256`·`dataset_manifest_sha256`·`prompt_sha256`·`model_version`, `docs/reviews/phase-4.md`)
 - [x] 질문별 정답, 근거 위치, HOLD recall/precision, 과잉 HOLD, 시간·비용·실패 이유 계산. (`app/evaluate.py`, `docs/reviews/phase-4.md` 지표표)
 - [x] 원시 사례와 보고서를 재실행해 숫자 일치 확인. 실패를 포함해 README에 제한 명시. (`tests/test_evaluation.py::test_report_metrics_are_recomputed_from_raw_cases`, `test_two_runs_are_deterministic_except_timing`, README 한계 절)
 - [x] 검색 후보·설정·재시도·실패를 포함한 run manifest에서 보고서 재집계. 분모 0과 소표본 지표의 공개 규칙 확인. (`tests/test_evaluation.py::test_empty_or_small_sample_fails_and_zero_denominator_is_na`, `manifest`의 search·retry_policy·failure_policy)
 
 ## Phase 5 — 제출물
 
-- [ ] Docker 재현, 자동 테스트/CI, 실제 동작 화면·45~60초 영상 확인.
-- [ ] 공개 링크와 검증 범위를 README·포트폴리오 카드에 반영. 구현하지 않은 기능은 기재하지 않음.
+- [ ] Docker 재현, 자동 테스트/CI, 실제 동작 화면·45~60초 영상 확인. (**미완료**: Dockerfile·Compose·CI 워크플로·README·HANDOFF는 작성했으나 Docker daemon 미실행으로 이미지 빌드·컨테이너 실행 미검증, 원격 CI 미실행, 영상 미제작 — `docs/reviews/phase-5.md`)
+- [ ] 공개 링크와 검증 범위를 README·포트폴리오 카드에 반영. 구현하지 않은 기능은 기재하지 않음. (**미완료**: 공개 링크·포트폴리오 카드 없음. README에는 로컬 검증 범위와 미검증 항목만 기재)
 
 ## Phase 6 — 틸다 지원용 선택 확장
 

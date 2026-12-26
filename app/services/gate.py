@@ -67,7 +67,9 @@ def gate_proposal(
     verdicts: dict[str, str] = {}
     for judgment in judgments:
         if not isinstance(judgment, dict):
-            reasons.append(GateReason("INVALID_PROPOSAL_FORMAT", "항목 판정 형식이 잘못되었습니다."))
+            reasons.append(
+                GateReason("INVALID_PROPOSAL_FORMAT", "항목 판정 형식이 잘못되었습니다.")
+            )
             continue
         sub_id = judgment.get("subquestion_id")
         verdict = judgment.get("verdict")
@@ -131,16 +133,26 @@ def gate_proposal(
     for index, sentence in enumerate(sentences):
         if not isinstance(sentence, dict):
             reasons.append(
-                GateReason("INVALID_SENTENCE", "답변 문장 형식이 잘못되었습니다.", sentence_index=index)
+                GateReason(
+                    "INVALID_SENTENCE", "답변 문장 형식이 잘못되었습니다.", sentence_index=index
+                )
             )
             continue
         text = sentence.get("text")
         sub_ids = sentence.get("subquestion_ids")
         if not isinstance(text, str) or not text.strip():
-            reasons.append(GateReason("INVALID_SENTENCE", "빈 답변 문장은 허용되지 않습니다.", sentence_index=index))
+            reasons.append(
+                GateReason(
+                    "INVALID_SENTENCE", "빈 답변 문장은 허용되지 않습니다.", sentence_index=index
+                )
+            )
         if not isinstance(sub_ids, list) or not sub_ids:
             reasons.append(
-                GateReason("INVALID_SENTENCE", "답변 문장에 연결된 하위 항목이 없습니다.", sentence_index=index)
+                GateReason(
+                    "INVALID_SENTENCE",
+                    "답변 문장에 연결된 하위 항목이 없습니다.",
+                    sentence_index=index,
+                )
             )
             sub_ids = []
         valid_ids: list[str] = []
@@ -181,7 +193,9 @@ def gate_proposal(
                     sentence_index=index,
                 )
             )
-        if not _span_ok(doc["text"], sentence.get("start"), sentence.get("end"), sentence.get("excerpt")):
+        if not _span_ok(
+            doc["text"], sentence.get("start"), sentence.get("end"), sentence.get("excerpt")
+        ):
             reasons.append(
                 GateReason(
                     "INVALID_SPAN",

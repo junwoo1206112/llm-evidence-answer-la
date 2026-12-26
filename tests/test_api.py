@@ -89,9 +89,7 @@ def test_create_question_and_validation_errors(client: TestClient) -> None:
     assert duplicate.status_code == 409
     assert duplicate.json()["error"]["code"] == "E_CONFLICT"
 
-    invalid = client.post(
-        "/questions", json={"text": "  ", "subquestions": [{"text": "항목"}]}
-    )
+    invalid = client.post("/questions", json={"text": "  ", "subquestions": [{"text": "항목"}]})
     assert invalid.status_code == 422
     assert invalid.json()["error"]["code"] == "E_VALIDATION"
 
@@ -125,9 +123,7 @@ def test_fixture_proposal_gate_and_events(seeded_client: TestClient) -> None:
 
 
 def test_remote_provider_is_disabled_by_default(seeded_client: TestClient) -> None:
-    response = seeded_client.post(
-        "/questions/Q-01/proposals", json={"provider_mode": "remote"}
-    )
+    response = seeded_client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "E_PROVIDER_DISABLED"
 
@@ -348,6 +344,7 @@ def test_fixture_mode_makes_no_remote_calls(settings: Settings) -> None:
     app = create_app(replace(settings))
     assert "remote" not in app.state.service.fixture_provider.provider_mode
     assert app.state.service.remote_provider is None
-    assert json.loads(json.dumps({"mode": app.state.service.fixture_provider.provider_mode}))[
-        "mode"
-    ] == "fixture"
+    assert (
+        json.loads(json.dumps({"mode": app.state.service.fixture_provider.provider_mode}))["mode"]
+        == "fixture"
+    )

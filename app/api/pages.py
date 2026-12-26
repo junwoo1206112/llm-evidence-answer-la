@@ -1,4 +1,4 @@
-﻿"""서버 렌더링 검토 화면. JS 없이 폼 전송만 사용한다."""
+"""서버 렌더링 검토 화면. JS 없이 폼 전송만 사용한다."""
 
 from __future__ import annotations
 
@@ -92,11 +92,14 @@ def _proposal_context(
             verdict_by_sub[judgment["subquestion_id"]] = judgment
 
     reasons_by_sub: dict[str, list[dict[str, Any]]] = {}
+    reasons_by_sentence: dict[int, list[dict[str, Any]]] = {}
     general_reasons = []
     for reason in detail.get("reasons", []):
         if reason.get("subquestion_id"):
             reasons_by_sub.setdefault(reason["subquestion_id"], []).append(reason)
-        else:
+        if isinstance(reason.get("sentence_index"), int):
+            reasons_by_sentence.setdefault(reason["sentence_index"], []).append(reason)
+        if not reason.get("subquestion_id") and not isinstance(reason.get("sentence_index"), int):
             general_reasons.append(reason)
 
     item_rows = []
@@ -144,17 +147,22 @@ def _proposal_context(
                 "text": sentence.get("text") or "",
                 "subquestion_labels": [sub_labels.get(sid, str(sid)) for sid in sub_ids],
                 "source": doc,
+                "source_document_id": doc_id if isinstance(doc_id, str) else None,
                 "source_version": sentence.get("source_version"),
                 "start": sentence.get("start"),
                 "end": sentence.get("end"),
                 "excerpt": sentence.get("excerpt"),
                 "context_html": context_html,
                 "span_valid": span_valid,
+                "reasons": reasons_by_sentence.get(index, []),
             }
         )
 
     events = service.events(detail["id"])
-    can_review = detail["status"] == "PENDING_REVIEW" and not detail.get("digest_stale")
+    token_configured = bool(request.app.state.settings.review_token)
+    can_review = (
+        detail["status"] == "PENDING_REVIEW" and not detail.get("digest_stale") and token_configured
+    )
     return {
         "detail": detail,
         "question": question,
@@ -165,7 +173,7 @@ def _proposal_context(
         "can_review": can_review,
         "form_error": form_error,
         "fresh_idempotency_key": f"ui-{uuid.uuid4().hex}",
-        "review_token_configured": bool(request.app.state.settings.review_token),
+        "review_token_configured": token_configured,
         "status_labels": STATUS_LABELS,
         "verdict_labels": VERDICT_LABELS,
         "event_labels": EVENT_LABELS,
@@ -193,42 +201,39 @@ def index(request: Request) -> HTMLResponse:
     )
 
 
+def _question_context(request: Request, question_id: str, *, error: str | None = None) -> dict:
+    service = request.app.state.service
+    return {
+        "question": service.get_question(question_id),
+        "candidates": service.candidates(question_id),
+        "proposals": service.proposals_for_question(question_id),
+        "status_labels": STATUS_LABELS,
+        "error": error,
+        "remote_enabled": bool(
+            request.app.state.settings.allow_remote_llm and service.remote_provider is not None
+        ),
+    }
+
+
 @router.get("/ui/questions/{question_id}", response_class=HTMLResponse)
 def question_detail(request: Request, question_id: str) -> HTMLResponse:
-    service = request.app.state.service
-    question = service.get_question(question_id)
-    candidates = service.candidates(question_id)
-    proposals = service.proposals_for_question(question_id)
     return _templates(request).TemplateResponse(
-        request,
-        "question.html",
-        {
-            "question": question,
-            "candidates": candidates,
-            "proposals": proposals,
-            "status_labels": STATUS_LABELS,
-            "error": None,
-        },
+        request, "question.html", _question_context(request, question_id)
     )
 
 
 @router.post("/ui/questions/{question_id}/proposal", response_class=HTMLResponse)
-def create_proposal_form(request: Request, question_id: str) -> HTMLResponse:
+def create_proposal_form(
+    request: Request, question_id: str, provider_mode: str = Form("fixture")
+) -> HTMLResponse:
     service = request.app.state.service
     try:
-        created = service.create_proposal(question_id, provider_mode="fixture")
+        created = service.create_proposal(question_id, provider_mode=provider_mode)
     except AppError as exc:
-        question = service.get_question(question_id)
         return _templates(request).TemplateResponse(
             request,
             "question.html",
-            {
-                "question": question,
-                "candidates": service.candidates(question_id),
-                "proposals": service.proposals_for_question(question_id),
-                "status_labels": STATUS_LABELS,
-                "error": str(exc),
-            },
+            _question_context(request, question_id, error=str(exc)),
             status_code=exc.status_code,
         )
     return RedirectResponse(f"/ui/proposals/{created['id']}", status_code=303)

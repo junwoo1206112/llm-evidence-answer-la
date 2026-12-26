@@ -42,7 +42,7 @@
 
 | 검증 | 결과 |
 |---|---|
-| `python -m pytest -q` | 94 passed (`test_remote_provider.py` 17개 포함) |
+| `python -m pytest -q` | 94 passed at Phase 3 completion; after final A/B/C fixes 107 passed (`test_remote_provider.py` 20개 포함) — `docs/reviews/final-cross-review.md` |
 | 원격 성공(주입 transport) | PENDING_REVIEW, 토큰 100/50, 비용 0.0002 USD, 요청 1건, 키가 응답·감사·DB dump에 없음 |
 | 실패 매핑 | 429/5xx/302/비정상 JSON/빈 답변/400 → 각 HOLD 코드, 불확실 비용 보존 |
 | 동시 예약 | 요청 1건 예산에 8스레드 예약 시 1건만 성공, 7건 거부 |
@@ -56,4 +56,8 @@
   주입 transport 테스트로만 검증했다. `tasks.md` Phase 3 두 번째 항목은 미완료로 둔다.
 - 기본 transport의 실제 네트워크·프록시·리다이렉트 차단은 코드 경로 검토 수준이며 실제 외부 호출로 검증하지 않았다.
 - 운영 환경의 제공자 가격·토큰 계산·모델 버전 문자열은 실제 호출 전에 제공자 문서로 확인해야 한다.
-- fixture와 원격 제안은 `provider_mode`로 분리 저장되며, 평가 run도 Phase 4에서 모드별로 분리한다.
+- fixture와 원격 제안은 `provider_mode`로 분리 저장된다. **원격 평가 runner와 원격 평가 run은 아직 구현하지 않았고**
+  Phase 4 평가는 fixture 전용이다. Phase 3의 실제 외부 API 호출도 수행하지 않았다.
+- `REMOTE_MAX_TOKENS_PER_REQUEST`는 입력·출력 각각에 최대 토큰이 쓰인다고 보수적으로 가정해 예약 비용을 계산한다.
+  실제 정산 비용이 남은 비용 한도를 넘으면 결과를 커밋하지 않고 예약 비용을 불확실 비용으로 보존한 뒤 `PROVIDER_BUDGET_EXCEEDED` HOLD로 처리한다.
+- 토큰 사용량이 비정상(문자열·음수 등)이면 `PROVIDER_BAD_OUTPUT` HOLD로 기록한다. 408·연결 오류·429·5xx·타임아웃·302도 각각 HOLD 사유로 매핑한다.

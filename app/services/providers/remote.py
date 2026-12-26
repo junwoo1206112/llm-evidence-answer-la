@@ -43,9 +43,7 @@ def default_transport(
     url: str, headers: dict[str, str], body: bytes, timeout: float
 ) -> TransportResponse:
     request = urllib.request.Request(url, data=body, headers=headers, method="POST")
-    opener = urllib.request.build_opener(
-        urllib.request.ProxyHandler({}), _NoRedirect()
-    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     try:
         with opener.open(request, timeout=timeout) as response:
             return TransportResponse(
@@ -59,7 +57,7 @@ def default_transport(
             body=exc.read() if exc.fp is not None else b"",
             headers={key.lower(): value for key, value in (exc.headers or {}).items()},
         )
-    except (TimeoutError, socket.timeout) as exc:
+    except TimeoutError as exc:
         raise ProviderError("timeout", "원격 제공자 응답 시간이 초과되었습니다.") from exc
     except urllib.error.URLError as exc:
         if isinstance(exc.reason, (TimeoutError, socket.timeout)):
@@ -98,7 +96,10 @@ class RemoteProvider:
             raise ValueError("요청당 토큰 상한이 설정되지 않았습니다.")
         if settings.remote_max_estimated_cost_usd <= 0:
             raise ValueError("원격 비용 예산이 설정되지 않았습니다.")
-        if settings.remote_price_input_per_million_usd <= 0 or settings.remote_price_output_per_million_usd <= 0:
+        if (
+            settings.remote_price_input_per_million_usd <= 0
+            or settings.remote_price_output_per_million_usd <= 0
+        ):
             raise ValueError("원격 토큰 단가가 설정되지 않았습니다.")
         if settings.remote_timeout_seconds <= 0:
             raise ValueError("원격 타임아웃이 올바르지 않습니다.")
@@ -116,21 +117,26 @@ class RemoteProvider:
         )
 
     def _prompt_template(self) -> str:
-        return (Path(self.settings.fixtures_dir) / "prompt_template.txt").read_text(encoding="utf-8")
+        return (Path(self.settings.fixtures_dir) / "prompt_template.txt").read_text(
+            encoding="utf-8"
+        )
 
-    def _build_request(self, question: dict, candidates: list[dict]) -> dict[str, Any]:
+    def _build_request(
+        self, question: dict, candidates: list[dict], documents: dict[str, dict] | None = None
+    ) -> dict[str, Any]:
         docs = []
         for candidate in candidates[:5]:
-            docs.append(
-                {
-                    "document_id": candidate["document_id"],
-                    "title": candidate["title"],
-                    "version": candidate["version"],
-                    "effective_date": candidate["effective_date"],
-                    "score": candidate["score"],
-                    "snippet": candidate.get("snippet", ""),
-                }
-            )
+            full_doc = (documents or {}).get(candidate["document_id"])
+            item = {
+                "document_id": candidate["document_id"],
+                "title": candidate["title"],
+                "version": candidate["version"],
+                "effective_date": candidate["effective_date"],
+                "policy_key": candidate.get("policy_key"),
+                "score": candidate["score"],
+                "text": full_doc["text"] if full_doc else candidate.get("snippet", ""),
+            }
+            docs.append(item)
         user_payload = {
             "question": {
                 "id": question["id"],
@@ -154,7 +160,11 @@ class RemoteProvider:
                     }
                 ],
                 "item_judgments": [
-                    {"subquestion_id": "subquestion id", "verdict": "SUPPORTED|UNSUPPORTED|UNCERTAIN", "reason": "string"}
+                    {
+                        "subquestion_id": "subquestion id",
+                        "verdict": "SUPPORTED|UNSUPPORTED|UNCERTAIN",
+                        "reason": "string",
+                    }
                 ],
             },
         }
@@ -170,7 +180,12 @@ class RemoteProvider:
         }
 
     def generate(
-        self, question: dict, candidates: list[dict] | None = None, *, budget_run_id: str = "default"
+        self,
+        question: dict,
+        candidates: list[dict] | None = None,
+        *,
+        budget_run_id: str = "default",
+        documents: dict[str, dict] | None = None,
     ) -> ProposalDraft:
         candidates = candidates or []
         self.ledger.ensure_budget(
@@ -189,13 +204,15 @@ class RemoteProvider:
             "Content-Type": "application/json",
             "Accept": "application/json",
         }
-        body = json.dumps(self._build_request(question, candidates), ensure_ascii=False).encode("utf-8")
+        body = json.dumps(
+            self._build_request(question, candidates, documents), ensure_ascii=False
+        ).encode("utf-8")
         try:
             response = self.transport(url, headers, body, self.settings.remote_timeout_seconds)
         except ProviderError as exc:
             self.ledger.settle(reservation, outcome="uncertain")
             raise ProviderError(exc.kind, exc.message) from exc
-        except (TimeoutError, socket.timeout) as exc:
+        except TimeoutError as exc:
             self.ledger.settle(reservation, outcome="uncertain")
             raise ProviderError("timeout", "원격 제공자 응답 시간이 초과되었습니다.") from exc
         except Exception as exc:  # noqa: BLE001 - 외부 전송 실패는 HOLD로 매핑
@@ -207,7 +224,9 @@ class RemoteProvider:
             raise ProviderError("unavailable", "원격 제공자 리다이렉트는 허용하지 않습니다.")
         if response.status == 429:
             self.ledger.settle(reservation, outcome="uncertain")
-            raise ProviderError("rate_limited", "원격 제공자가 요청 한도를 초과했다고 응답했습니다(429).")
+            raise ProviderError(
+                "rate_limited", "원격 제공자가 요청 한도를 초과했다고 응답했습니다(429)."
+            )
         if response.status == 408:
             self.ledger.settle(reservation, outcome="uncertain")
             raise ProviderError("timeout", "원격 제공자가 타임아웃을 반환했습니다(408).")
@@ -216,7 +235,9 @@ class RemoteProvider:
             raise ProviderError("unavailable", f"원격 제공자 서버 오류({response.status})입니다.")
         if response.status < 200 or response.status >= 300:
             self.ledger.settle(reservation, outcome="uncertain")
-            raise ProviderError("bad_output", f"원격 제공자가 오류 응답을 반환했습니다({response.status}).")
+            raise ProviderError(
+                "bad_output", f"원격 제공자가 오류 응답을 반환했습니다({response.status})."
+            )
 
         try:
             outer = json.loads(response.body.decode("utf-8"))
@@ -232,13 +253,17 @@ class RemoteProvider:
                 model_version = str(outer.get("model") or self.settings.remote_model)
             except (KeyError, IndexError, TypeError) as exc:
                 self.ledger.settle(reservation, outcome="uncertain")
-                raise ProviderError("bad_output", "원격 제공자 응답 구조가 예상과 다릅니다.") from exc
+                raise ProviderError(
+                    "bad_output", "원격 제공자 응답 구조가 예상과 다릅니다."
+                ) from exc
             if isinstance(content, str):
                 try:
                     content = json.loads(content)
                 except ValueError as exc:
                     self.ledger.settle(reservation, outcome="uncertain")
-                    raise ProviderError("bad_output", "원격 제공자 답변이 JSON 형식이 아닙니다.") from exc
+                    raise ProviderError(
+                        "bad_output", "원격 제공자 답변이 JSON 형식이 아닙니다."
+                    ) from exc
         if not isinstance(content, dict):
             self.ledger.settle(reservation, outcome="uncertain")
             raise ProviderError("bad_output", "원격 제공자 답변이 객체가 아닙니다.")
@@ -252,17 +277,32 @@ class RemoteProvider:
             raise ProviderError("bad_output", "원격 제공자 답변이 비어 있습니다.")
 
         usage = outer.get("usage", {}) if isinstance(outer, dict) else {}
-        prompt_tokens = int(usage.get("prompt_tokens", 0) or 0) if isinstance(usage, dict) else 0
-        completion_tokens = int(usage.get("completion_tokens", 0) or 0) if isinstance(usage, dict) else 0
+        try:
+            if usage is None:
+                usage = {}
+            if not isinstance(usage, dict):
+                raise TypeError("usage must be an object")
+            prompt_tokens = int(usage.get("prompt_tokens", 0) or 0)
+            completion_tokens = int(usage.get("completion_tokens", 0) or 0)
+            if prompt_tokens < 0 or completion_tokens < 0:
+                raise ValueError("negative token usage")
+        except (TypeError, ValueError) as exc:
+            self.ledger.settle(reservation, outcome="uncertain")
+            raise ProviderError("bad_output", "토큰 사용량 형식이 올바르지 않습니다.") from exc
         actual_cost_micros = int(
             ceil(
                 prompt_tokens * self.settings.remote_price_input_per_million_usd
                 + completion_tokens * self.settings.remote_price_output_per_million_usd
             )
         )
-        self.ledger.settle(
-            reservation, outcome="committed", actual_cost_micros=actual_cost_micros
-        )
+        try:
+            self.ledger.settle(
+                reservation, outcome="committed", actual_cost_micros=actual_cost_micros
+            )
+        except BudgetExceeded as exc:
+            raise ProviderError(
+                "budget_exceeded", "실제 원격 비용이 예산 한도를 초과해 결과를 버리고 HOLD합니다."
+            ) from exc
         return ProposalDraft(
             payload={"answer_sentences": sentences, "item_judgments": judgments},
             provider_mode="remote",

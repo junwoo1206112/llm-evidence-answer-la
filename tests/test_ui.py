@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
@@ -38,6 +38,8 @@ def test_question_page_shows_candidates_and_creates_proposal(seeded_client: Test
     assert "L2" in html and "연차휴가 규정 v2.0" in html
     assert "2026-01-01" in html
     assert "/ui/questions/Q-01/proposal" in html
+    assert 'name="provider_mode" value="fixture"' in html
+    assert "새 제안 생성" in html
 
     response = seeded_client.post("/ui/questions/Q-01/proposal", follow_redirects=False)
     assert response.status_code == 303
@@ -64,7 +66,9 @@ def test_question_page_shows_candidates_and_creates_proposal(seeded_client: Test
     assert 'role="alert"' not in body
 
 
-def test_hold_proposal_page_shows_item_reasons_and_no_review_form(seeded_client: TestClient) -> None:
+def test_hold_proposal_page_shows_item_reasons_and_no_review_form(
+    seeded_client: TestClient,
+) -> None:
     proposal = create_proposal(seeded_client, "Q-08")
     html = seeded_client.get(f"/ui/proposals/{proposal['id']}").text
     assert "보류" in html
@@ -72,6 +76,7 @@ def test_hold_proposal_page_shows_item_reasons_and_no_review_form(seeded_client:
     assert "무급 안식년 제도" in html
     assert "미지원" in html
     assert "HOLD 제안은 직접 승인하거나 반려할 수 없습니다" in html
+    assert "fixture 모드는 같은 질문에 항상 같은 제안을 반환" in html
     assert f'action="/ui/proposals/{proposal["id"]}/review"' not in html
     assert "/ui/questions/Q-08" in html
 
@@ -87,6 +92,9 @@ def test_digest_mismatch_and_span_mismatch_are_visible(seeded_client: TestClient
         connection.execute("UPDATE documents SET text = text || '\n변경' WHERE id = 'L2'")
     stale_html = seeded_client.get(f"/ui/proposals/{proposal['id']}").text
     assert "현재 digest가 저장된 digest와 다릅니다" in stale_html
+    assert (
+        "저장된 게이트 결과는 통과였지만 현재 digest와 달라 그대로 승인할 수 없습니다" in stale_html
+    )
     assert f'action="/ui/proposals/{proposal["id"]}/review"' not in stale_html
 
 
@@ -108,7 +116,9 @@ def test_ui_review_flow_requires_token_and_records_audit(seeded_client: TestClie
     detail = seeded_client.get(f"/proposals/{proposal['id']}").json()
     assert detail["status"] == "PENDING_REVIEW"
 
-    ok = seeded_client.post(url, data={**form, "review_token": REVIEW_TOKEN}, follow_redirects=False)
+    ok = seeded_client.post(
+        url, data={**form, "review_token": REVIEW_TOKEN}, follow_redirects=False
+    )
     assert ok.status_code == 303
     assert ok.headers["location"] == f"/ui/proposals/{proposal['id']}"
     page = seeded_client.get(ok.headers["location"]).text
@@ -125,7 +135,9 @@ def test_ui_review_flow_requires_token_and_records_audit(seeded_client: TestClie
     ]
 
 
-def test_ui_review_rejects_stale_digest_and_rerenders_fresh_digest(seeded_client: TestClient) -> None:
+def test_ui_review_rejects_stale_digest_and_rerenders_fresh_digest(
+    seeded_client: TestClient,
+) -> None:
     proposal = create_proposal(seeded_client, "Q-01")
     with seeded_client.app.state.db.write() as connection:
         connection.execute("UPDATE questions SET text = ? WHERE id = 'Q-01'", ("바뀐 질문",))

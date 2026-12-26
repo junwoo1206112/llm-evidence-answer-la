@@ -39,7 +39,9 @@ def remote_settings(settings: Settings, **overrides) -> Settings:
     return replace(base, **overrides)
 
 
-def ok_response(payload: dict | None = None, *, prompt_tokens: int = 100, completion_tokens: int = 50):
+def ok_response(
+    payload: dict | None = None, *, prompt_tokens: int = 100, completion_tokens: int = 50
+):
     content = payload if payload is not None else load_proposal_payload("Q-01")
     outer = {
         "model": "gpt-4.1-mini-2026-snapshot",
@@ -122,6 +124,15 @@ def test_remote_success_records_usage_cost_and_keeps_key_out_of_storage(settings
         assert calls[0]["url"] == "https://api.openai.com/v1/chat/completions"
         assert calls[0]["headers"]["Authorization"] == f"Bearer {SECRET_KEY}"
         assert calls[0]["timeout"] == 5.0
+        request_body = json.loads(calls[0]["body"].decode("utf-8"))
+        user_content = json.loads(request_body["messages"][1]["content"])
+        candidate_docs = user_content["candidate_documents"]
+        assert any(
+            doc["document_id"] == "L2" and "연간 15일의 유급 연차휴가를 부여한다." in doc["text"]
+            for doc in candidate_docs
+        )
+        assert request_body["model"] == "gpt-4.1-mini"
+        assert request_body["max_tokens"] == 1000
         # 키는 응답·감사·DB 어디에도 남지 않는다.
         with app.state.db.read() as connection:
             dump = "\n".join(connection.iterdump())
@@ -136,8 +147,12 @@ def test_remote_success_records_usage_cost_and_keeps_key_out_of_storage(settings
     ("response", "expected_reason"),
     [
         (TransportResponse(status=429, body=b"{}", headers={}), "PROVIDER_RATE_LIMITED"),
+        (TransportResponse(status=408, body=b"{}", headers={}), "PROVIDER_TIMEOUT"),
         (TransportResponse(status=500, body=b"{}", headers={}), "PROVIDER_UNAVAILABLE"),
-        (TransportResponse(status=302, body=b"", headers={"location": "https://evil.example"}), "PROVIDER_UNAVAILABLE"),
+        (
+            TransportResponse(status=302, body=b"", headers={"location": "https://evil.example"}),
+            "PROVIDER_UNAVAILABLE",
+        ),
         (TransportResponse(status=200, body=b"not-json", headers={}), "PROVIDER_BAD_OUTPUT"),
         (TransportResponse(status=200, body=b"{}", headers={}), "PROVIDER_BAD_OUTPUT"),
         (TransportResponse(status=400, body=b"{}", headers={}), "PROVIDER_BAD_OUTPUT"),
@@ -158,7 +173,7 @@ def test_remote_failures_become_hold_with_reason_and_uncertain_cost(
         assert len(calls) == 1
         snapshot = ledger.snapshot("run-test")
         assert snapshot["uncertain_requests"] == 1
-        assert snapshot["uncertain_cost_micros"] == 2000
+        assert snapshot["uncertain_cost_micros"] == 3000
         assert snapshot["reserved_requests"] == 0
         assert snapshot["used_requests"] == 0
         assert SECRET_KEY not in created.text
@@ -177,23 +192,51 @@ def test_remote_timeout_becomes_hold_and_keeps_uncertain_cost(settings: Settings
         assert len(calls) == 1
         snapshot = ledger.snapshot("run-test")
         assert snapshot["uncertain_requests"] == 1
-        assert snapshot["uncertain_cost_micros"] == 2000
+        assert snapshot["uncertain_cost_micros"] == 3000
         assert snapshot["reserved_cost_micros"] == 0
 
 
 def test_remote_bad_output_empty_answer_is_hold(settings: Settings) -> None:
-    empty = TransportResponse(
-        status=200,
-        body=b'{"choices":[{"message":{"content":"{\\"answer_sentences\\":[],\\"item_judgments\\":[]}"}}]}',
-        headers={},
+    bad_responses = [
+        TransportResponse(
+            status=200,
+            body=b'{"choices":[{"message":{"content":"{\\"answer_sentences\\":[],\\"item_judgments\\":[]}"}}]}',
+            headers={},
+        ),
+        TransportResponse(
+            status=200,
+            body=b'{"choices":[{"message":{"content":"{\\"answer_sentences\\":[{\\"text\\":\\"x\\",\\"subquestion_ids\\":[\\"Q-01-a\\"],\\"source_document_id\\":\\"L2\\",\\"source_version\\":\\"2.0\\",\\"start\\":0,\\"end\\":1,\\"excerpt\\":\\"x\\"}],\\"item_judgments\\":[{\\"subquestion_id\\":\\"Q-01-a\\",\\"verdict\\":\\"SUPPORTED\\",\\"reason\\":\\"r\\"}]}"}}],"usage":{"prompt_tokens":"not-an-int","completion_tokens":5}}',
+            headers={},
+        ),
+    ]
+    for index, bad in enumerate(bad_responses):
+        run_id = f"run-bad-{index}"
+        app, _calls, ledger, _remote = build_app(
+            settings, lambda *_, bad=bad: bad, remote_run_id=run_id
+        )
+        with TestClient(app) as client:
+            client.app.state.service.seed_fixtures()
+            created = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
+            assert created.status_code == 201
+            assert created.json()["status"] == "HOLD"
+            assert created.json()["reason_codes"] == ["PROVIDER_BAD_OUTPUT"]
+            assert ledger.snapshot(run_id)["uncertain_requests"] == 1
+
+
+def test_remote_transport_exception_maps_to_unavailable_and_uncertain(settings: Settings) -> None:
+    app, calls, ledger, _remote = build_app(
+        settings, lambda *_: (_ for _ in ()).throw(OSError("connection refused"))
     )
-    app, _calls, _ledger, _remote = build_app(settings, lambda *_: empty)
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
         created = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
         assert created.status_code == 201
         assert created.json()["status"] == "HOLD"
-        assert created.json()["reason_codes"] == ["PROVIDER_BAD_OUTPUT"]
+        assert created.json()["reason_codes"] == ["PROVIDER_UNAVAILABLE"]
+        assert len(calls) == 1
+        snapshot = ledger.snapshot("run-test")
+        assert snapshot["uncertain_requests"] == 1
+        assert snapshot["uncertain_cost_micros"] == 3000
 
 
 def test_remote_output_still_passes_evidence_gate(settings: Settings) -> None:
@@ -216,7 +259,9 @@ def test_remote_budget_exhaustion_prevents_second_external_call(settings: Settin
             ok_response(),
         ]
     )
-    app, calls, ledger, _remote = build_app(settings, lambda *_: next(sequence), remote_max_requests=1)
+    app, calls, ledger, _remote = build_app(
+        settings, lambda *_: next(sequence), remote_max_requests=1
+    )
     with TestClient(app) as client:
         client.app.state.service.seed_fixtures()
         first = client.post("/questions/Q-01/proposals", json={"provider_mode": "remote"})
@@ -282,6 +327,22 @@ def test_uncertain_cost_and_retry_are_reserved_separately(settings: Settings) ->
     assert snapshot["uncertain_cost_micros"] == 2000
     with pytest.raises(BudgetExceeded):
         ledger.reserve("retry-run", 100)
+
+
+def test_budget_ledger_rejects_commit_over_budget_and_keeps_uncertain(settings: Settings) -> None:
+    app = create_app(settings)
+    ledger = BudgetLedger(app.state.db)
+    ledger.ensure_budget("cap-run", max_requests=2, max_cost_micros=1000)
+    reservation = ledger.reserve("cap-run", 500)
+    with pytest.raises(BudgetExceeded):
+        ledger.settle(reservation, outcome="committed", actual_cost_micros=2000)
+    snapshot = ledger.snapshot("cap-run")
+    assert snapshot["committed_cost_micros"] == 0
+    assert snapshot["used_requests"] == 0
+    assert snapshot["reserved_requests"] == 0
+    assert snapshot["reserved_cost_micros"] == 0
+    assert snapshot["uncertain_requests"] == 1
+    assert snapshot["uncertain_cost_micros"] == 500
 
 
 def test_uncertain_cost_blocks_when_cost_budget_would_be_exceeded(settings: Settings) -> None:

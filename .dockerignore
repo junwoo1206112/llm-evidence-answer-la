@@ -1,0 +1,16 @@
+.venv/
+.git/
+.gitignore
+.openspec-tmp/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+artifacts/
+data/
+*.db
+.env
+tests/
+docs/
+openspec/
+.github/

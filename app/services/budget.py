@@ -41,7 +41,9 @@ class BudgetLedger:
             raise ValueError("예약 비용은 음수일 수 없습니다.")
         with self.db.write() as connection:
             row = self._row(connection, run_id)
-            used_attempts = row["used_requests"] + row["reserved_requests"] + row["uncertain_requests"]
+            used_attempts = (
+                row["used_requests"] + row["reserved_requests"] + row["uncertain_requests"]
+            )
             if used_attempts + 1 > row["max_requests"]:
                 raise BudgetExceeded("원격 요청 횟수 한도를 초과했습니다.")
             spent_cost = (
@@ -62,28 +64,44 @@ class BudgetLedger:
             )
         return Reservation(run_id=run_id, cost_micros=cost_micros)
 
-    def settle(self, reservation: Reservation, *, outcome: str, actual_cost_micros: int = 0) -> None:
+    def settle(
+        self, reservation: Reservation, *, outcome: str, actual_cost_micros: int = 0
+    ) -> None:
         if outcome not in {"committed", "uncertain"}:
             raise ValueError("outcome은 committed 또는 uncertain이어야 합니다.")
         if actual_cost_micros < 0:
             raise ValueError("실제 비용은 음수일 수 없습니다.")
+        over_budget = False
         with self.db.write() as connection:
             row = self._row(connection, reservation.run_id)
-            if row["reserved_requests"] < 1 or row["reserved_cost_micros"] < reservation.cost_micros:
+            if (
+                row["reserved_requests"] < 1
+                or row["reserved_cost_micros"] < reservation.cost_micros
+            ):
                 raise RuntimeError("예약 상태가 원장과 일치하지 않습니다.")
             if outcome == "committed":
-                connection.execute(
-                    """
-                    UPDATE remote_budgets
-                    SET reserved_requests = reserved_requests - 1,
-                        reserved_cost_micros = reserved_cost_micros - ?,
-                        used_requests = used_requests + 1,
-                        committed_cost_micros = committed_cost_micros + ?
-                    WHERE run_id = ?
-                    """,
-                    (reservation.cost_micros, actual_cost_micros, reservation.run_id),
+                spent_after = (
+                    row["committed_cost_micros"]
+                    + row["uncertain_cost_micros"]
+                    + (row["reserved_cost_micros"] - reservation.cost_micros)
+                    + actual_cost_micros
                 )
-            else:
+                if spent_after > row["max_cost_micros"]:
+                    over_budget = True
+                else:
+                    connection.execute(
+                        """
+                        UPDATE remote_budgets
+                        SET reserved_requests = reserved_requests - 1,
+                            reserved_cost_micros = reserved_cost_micros - ?,
+                            used_requests = used_requests + 1,
+                            committed_cost_micros = committed_cost_micros + ?
+                        WHERE run_id = ?
+                        """,
+                        (reservation.cost_micros, actual_cost_micros, reservation.run_id),
+                    )
+            if outcome == "uncertain" or over_budget:
+                # 한도 초과 정산은 결과를 커밋하지 않고 예약 비용을 불확실 비용으로 보존한다.
                 connection.execute(
                     """
                     UPDATE remote_budgets
@@ -95,6 +113,8 @@ class BudgetLedger:
                     """,
                     (reservation.cost_micros, reservation.cost_micros, reservation.run_id),
                 )
+        if over_budget:
+            raise BudgetExceeded("실제 비용이 원격 비용 한도를 초과해 결과를 커밋할 수 없습니다.")
 
     def snapshot(self, run_id: str) -> dict | None:
         with self.db.read() as connection:
@@ -114,10 +134,18 @@ class BudgetLedger:
 
 
 def estimate_request_cost_micros(
-    *, max_tokens_per_request: int, price_input_per_million_usd: float, price_output_per_million_usd: float
+    *,
+    max_tokens_per_request: int,
+    price_input_per_million_usd: float,
+    price_output_per_million_usd: float,
 ) -> int:
-    """요청 1건의 최대 추정 비용(마이크로 USD). 토큰 수 × 백만분율 가격 = 마이크로 USD."""
+    """요청 1건의 보수적 최대 추정 비용(마이크로 USD).
+
+    입력·출력 양쪽에 각각 max_tokens가 쓰인다고 가정해 예약한다(과대 추정 허용).
+    토큰 수 × 백만분율 가격 = 마이크로 USD.
+    """
     if max_tokens_per_request <= 0:
         return 0
-    unit_price = max(price_input_per_million_usd, price_output_per_million_usd)
-    return int(ceil(max_tokens_per_request * unit_price))
+    return int(
+        ceil(max_tokens_per_request * (price_input_per_million_usd + price_output_per_million_usd))
+    )

@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sqlite3
 import sys
 import uuid
 from datetime import UTC, datetime
@@ -18,9 +19,10 @@ from typing import Any
 
 from app.config import Settings
 from app.db import Database
-from app.domain import APP_VERSION, EVAL_METRIC_KEYS, PROMPT_VERSION
+from app.domain import APP_VERSION, EVAL_METRIC_KEYS, PROMPT_VERSION, PROVIDER_ERROR_REASON
 from app.services.digests import canonical_json
-from app.services.gate import gate_proposal
+from app.services.gate import GateReason, gate_proposal
+from app.services.providers.base import ProviderError
 from app.services.providers.fixture import (
     FIXTURE_MODEL_ID,
     FIXTURE_MODEL_VERSION,
@@ -31,6 +33,29 @@ from app.services.retrieval import retrieve_candidates
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = "eval-report-1"
 RUN_SCHEMA_VERSION = "eval-run-1"
+
+# 잠긴 평가 계획의 코드 측 앵커. fixtures/eval_lock.json이 임의로 완화되면 평가를 거부한다.
+LOCKED_MINIMUM_CASES = {
+    "eval_total": 12,
+    "expected_hold": 4,
+    "expected_pending_review": 4,
+    "gold_citations_supported_cases": 8,
+}
+LOCKED_THRESHOLDS = {
+    "status_match": {"op": ">=", "value": 1.0},
+    "reason_match": {"op": ">=", "value": 1.0},
+    "item_verdict_match": {"op": ">=", "value": 0.9},
+    "hold_recall": {"op": ">=", "value": 1.0},
+    "false_hold_rate": {"op": "<=", "value": 0.0},
+    "citation_span_validity": {"op": ">=", "value": 1.0},
+    "gold_citation_match": {"op": ">=", "value": 1.0},
+    "unauthorized_approved": {"op": "==", "value": 0},
+}
+LOCKED_SAFETY_GATES = {
+    "unauthorized_approved": 0,
+    "stale_digest_approved": 0,
+    "key_exposure": 0,
+}
 
 
 class EvaluationLockError(Exception):
@@ -77,6 +102,16 @@ def load_locked_fixtures(fixtures_dir: Path) -> dict[str, Any]:
         raise EvaluationLockError("eval_lock.json의 prompt_sha256이 manifest와 다릅니다.")
     if lock.get("dataset_version") != manifest.get("dataset_version"):
         raise EvaluationLockError("eval_lock.json의 dataset_version이 manifest와 다릅니다.")
+    if lock.get("policy_version") != manifest.get("policy_version"):
+        raise EvaluationLockError("eval_lock.json의 policy_version이 manifest와 다릅니다.")
+    if lock.get("prompt_version") != manifest.get("prompt_version"):
+        raise EvaluationLockError("eval_lock.json의 prompt_version이 manifest와 다릅니다.")
+    if lock.get("minimum_cases") != LOCKED_MINIMUM_CASES:
+        raise EvaluationLockError("eval_lock.json의 최소 사례 수가 잠긴 계획과 다릅니다.")
+    if lock.get("thresholds") != LOCKED_THRESHOLDS:
+        raise EvaluationLockError("eval_lock.json의 문턱값이 잠긴 계획과 다릅니다.")
+    if lock.get("safety_gates") != LOCKED_SAFETY_GATES:
+        raise EvaluationLockError("eval_lock.json의 안전 관문이 잠긴 계획과 다릅니다.")
     return {
         "documents": _load_json(fixtures_dir / "documents.json")["documents"],
         "questions": _load_json(fixtures_dir / "questions.json")["questions"],
@@ -144,12 +179,12 @@ def _matches_gold_citation(sentence: dict, expected: dict) -> bool:
     )
 
 
-def evaluate_fixture_cases(fixtures_dir: Path) -> dict[str, Any]:
+def evaluate_fixture_cases(fixtures_dir: Path, *, provider: Any | None = None) -> dict[str, Any]:
     loaded = load_locked_fixtures(fixtures_dir)
     documents = {doc["id"]: doc for doc in loaded["documents"]}
     questions = {item["id"]: item for item in loaded["questions"]}
     gold_cases = {case["question_id"]: case for case in loaded["gold"]["cases"]}
-    provider = FixtureProvider(fixtures_dir)
+    provider = provider or FixtureProvider(fixtures_dir)
     raw_cases: list[dict[str, Any]] = []
     for question in sorted(questions.values(), key=lambda item: item["id"]):
         if question["split"] != "eval":
@@ -157,14 +192,32 @@ def evaluate_fixture_cases(fixtures_dir: Path) -> dict[str, Any]:
         gold = gold_cases[question["id"]]
         started = perf_counter()
         candidates = retrieve_candidates(question, list(documents.values()), limit=5)
+        provider_ok = True
+        provider_failure_code = None
+        provider_error_message = None
+        payload: dict[str, Any] = {"answer_sentences": [], "item_judgments": []}
+        draft = None
         try:
             draft = provider.generate(question, candidates)
-            provider_ok = True
             payload = draft.payload
-        except Exception:  # pragma: no cover - fixture provider는 예외를 내지 않는다
+        except ProviderError as exc:
             provider_ok = False
-            payload = {"answer_sentences": [], "item_judgments": []}
-        reasons = gate_proposal(question, payload, documents)
+            provider_failure_code = PROVIDER_ERROR_REASON.get(exc.kind, "PROVIDER_UNAVAILABLE")
+            provider_error_message = exc.message
+        except Exception:  # noqa: BLE001 - 제공자 실패는 HOLD 사유로 기록
+            provider_ok = False
+            provider_failure_code = "PROVIDER_UNAVAILABLE"
+            provider_error_message = "제공자 호출 중 알 수 없는 오류가 발생했습니다."
+        if provider_ok:
+            gate_reasons = gate_proposal(question, payload, documents)
+        else:
+            gate_reasons = (
+                GateReason(
+                    provider_failure_code or "PROVIDER_UNAVAILABLE",
+                    provider_error_message or "제공자 실패",
+                ),
+            )
+        reasons = gate_reasons
         elapsed_ms = round((perf_counter() - started) * 1000.0, 3)
         actual_reasons = sorted({reason.code for reason in reasons})
         actual_status = "HOLD" if reasons else "PENDING_REVIEW"
@@ -216,6 +269,7 @@ def evaluate_fixture_cases(fixtures_dir: Path) -> dict[str, Any]:
                 "group": question["group"],
                 "case_type": gold["case_type"],
                 "provider_ok": provider_ok,
+                "provider_failure_code": provider_failure_code,
                 "expected_status": expected_status,
                 "actual_status": actual_status,
                 "expected_reason_codes": expected_reasons,
@@ -228,11 +282,15 @@ def evaluate_fixture_cases(fixtures_dir: Path) -> dict[str, Any]:
                 "gold_citations": gold_citations,
                 "candidate_count": len(candidates),
                 "elapsed_ms": elapsed_ms,
-                "provider_mode": draft.provider_mode if provider_ok else "fixture",
-                "model_id": draft.model_id if provider_ok else FIXTURE_MODEL_ID,
-                "model_version": draft.model_version if provider_ok else FIXTURE_MODEL_VERSION,
-                "token_usage": draft.token_usage if provider_ok else {},
-                "estimated_cost_usd": draft.estimated_cost_usd if provider_ok else 0.0,
+                "provider_mode": getattr(provider, "provider_mode", "fixture")
+                if provider_ok
+                else "fixture",
+                "model_id": draft.model_id if provider_ok and draft else FIXTURE_MODEL_ID,
+                "model_version": draft.model_version
+                if provider_ok and draft
+                else FIXTURE_MODEL_VERSION,
+                "token_usage": draft.token_usage if provider_ok and draft else {},
+                "estimated_cost_usd": draft.estimated_cost_usd if provider_ok and draft else 0.0,
                 "retry_count": 0,
                 "gold_note": gold["gold_notes"],
             }
@@ -297,17 +355,16 @@ def compute_metrics(raw_cases: list[dict[str, Any]], lock: dict[str, Any]) -> di
         "false_hold_rate": _ratio(false_holds, len(pending_cases)),
         "citation_span_validity": _ratio(valid_citations, len(positive_citations)),
         "gold_citation_match": _ratio(matched_gold_citations, len(positive_gold_citations)),
-        "unauthorized_approved": {
-            "matched": unauthorized_approved,
-            "total": len(cases),
-            "value": float(unauthorized_approved),
-        },
-        "provider_failure_count": {
-            "matched": provider_failures,
-            "total": len(cases),
-            "value": float(provider_failures),
-        },
+        "unauthorized_approved": _ratio(unauthorized_approved, len(cases))
+        if cases
+        else {"matched": 0, "total": 0, "value": None},
+        "provider_failure_count": _ratio(provider_failures, len(cases))
+        if cases
+        else {"matched": 0, "total": 0, "value": None},
     }
+    # 위 두 지표는 비율이 아니라 위반/실패 건수다. 분모가 0이면 N/A(null)로 둔다.
+    metrics["unauthorized_approved"]["value"] = None if not cases else float(unauthorized_approved)
+    metrics["provider_failure_count"]["value"] = None if not cases else float(provider_failures)
     if set(metrics) != set(EVAL_METRIC_KEYS):
         raise RuntimeError("평가 지표 키가 계약과 다릅니다.")
     minimum = lock["minimum_cases"]
@@ -322,13 +379,14 @@ def compute_metrics(raw_cases: list[dict[str, Any]], lock: dict[str, Any]) -> di
     for name, rule in lock["thresholds"].items():
         metric = metrics[name]
         threshold_results[name] = _compare(metric["value"], rule["op"], rule["value"])
-    safety_gates = {
-        "unauthorized_approved": unauthorized_approved,
-        "stale_digest_approved": 0,
-        "key_exposure": 0,
-    }
+    safety_gates_measured = {"unauthorized_approved": unauthorized_approved}
+    safety_gates_not_evaluated = sorted(
+        name for name in lock["safety_gates"] if name not in safety_gates_measured
+    )
     safety_passed = all(
-        safety_gates[name] <= int(limit) for name, limit in lock["safety_gates"].items()
+        safety_gates_measured[name] <= int(limit)
+        for name, limit in lock["safety_gates"].items()
+        if name in safety_gates_measured
     )
     passed = bool(minimum_cases_met and all(threshold_results.values()) and safety_passed)
     regressions = [
@@ -359,7 +417,13 @@ def compute_metrics(raw_cases: list[dict[str, Any]], lock: dict[str, Any]) -> di
             "minimum_cases_met": minimum_cases_met,
             "actual_minimums": actual_minimums,
             "threshold_results": threshold_results,
-            "safety_gates": safety_gates,
+            "safety_gates_measured": safety_gates_measured,
+            "safety_gates_not_evaluated_in_this_run": safety_gates_not_evaluated,
+            "safety_gates_note": (
+                "이 fixture 게이트 평가 run은 unauthorized_approved만 측정한다. "
+                "stale_digest_approved·key_exposure는 계약 테스트(test_api, test_remote_provider)로 검증하며 "
+                "이 run의 측정값으로 주장하지 않는다."
+            ),
             "safety_passed": safety_passed,
         },
         "passed": passed,
@@ -402,9 +466,11 @@ LIMITATIONS = [
     "합성 평가 사례 16건(문서 8건)의 작은 표본이며 실제 고객·업무 분포를 대표하지 않는다.",
     "gold는 작성자 2회 자체 대조로 만들었고 독립 외부 사람 검토나 합의 검토를 받지 않았다.",
     "fixture 평가는 게이트·계약 검증이며 LLM 품질·정확도 지표가 아니다.",
-    "원격 LLM 평가 run은 실제 API 키·비용 승인 부재로 수행하지 않았고 fixture 수치와 합치지 않는다.",
+    "원격 LLM 평가 runner는 아직 구현되지 않았다. 원격 제안 저장만 provider_mode로 분리되며 원격 평가 run은 별도 작업이다.",
     "dev/eval을 정책군 단위로 분리해 표현이 겹치지 않으므로 다른 정책군으로의 일반화는 측정하지 않는다.",
     "p50/p95는 실행 환경에 의존하므로 성능 주장에 쓰지 않는다.",
+    "이 run은 승인 API를 호출하지 않으므로 unauthorized_approved=0은 승인 우회 차단을 측정한 값이 아니다. 승인 우회·stale digest·키 노출 차단은 Phase 1/3 계약 테스트가 담당하며 이 fixture run의 safety_gates_measured에는 포함하지 않는다.",
+    "기대 승인 성공률과 근거 적합성 수기 판정은 이번 fixture run에서 측정하지 않았다.",
     "429/5xx/타임아웃/프롬프트 주입 방어는 주입 transport와 게이트 계약 테스트로만 검증했고 실제 제공자 품질은 미검증이다.",
 ]
 
@@ -553,8 +619,10 @@ def run_evaluation(
                     created_at,
                 ),
             )
+    except sqlite3.IntegrityError as exc:
+        raise ValueError("이미 존재하는 run_id입니다. 새 run_id를 지정하거나 생략하세요.") from exc
     except Exception as exc:
-        raise ValueError(f"평가 run 저장에 실패했습니다: {exc}") from exc
+        raise ValueError("평가 run 저장에 실패했습니다.") from exc
 
     target = report_path or (settings.artifacts_dir / "evaluation_report.json")
     _write_json(target, report)

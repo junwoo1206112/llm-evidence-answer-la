@@ -88,9 +88,7 @@ def tokenize(text: str) -> list[str]:
     return tokens
 
 
-def retrieve_candidates(
-    question: dict, documents: list[dict], *, limit: int = 5
-) -> list[dict]:
+def retrieve_candidates(question: dict, documents: list[dict], *, limit: int = 5) -> list[dict]:
     query_parts = [question.get("text", "")]
     query_parts.extend(sub.get("text", "") for sub in question.get("subquestions", []))
     tokens = set(tokenize(" ".join(query_parts)))

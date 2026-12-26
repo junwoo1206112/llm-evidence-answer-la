@@ -66,9 +66,7 @@ def test_concurrent_conflicting_reviews_only_one_wins(seeded_client) -> None:
     def run(verdict: str, key: str) -> None:
         barrier.wait(timeout=5)
         try:
-            service.review_proposal(
-                proposal["id"], **_review_kwargs(proposal, verdict, key)
-            )
+            service.review_proposal(proposal["id"], **_review_kwargs(proposal, verdict, key))
             outcome = "ok"
         except ConflictError:
             outcome = "conflict"

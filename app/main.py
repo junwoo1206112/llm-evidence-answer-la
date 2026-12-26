@@ -55,9 +55,13 @@ class SecurityHeadersMiddleware:
                 for key, value in SECURITY_HEADERS.items():
                     if key.lower().encode("latin-1") not in existing:
                         headers.append((key.encode("latin-1"), value.encode("latin-1")))
-                if scope.get("path", "").startswith(("/questions", "/proposals", "/documents")):
-                    if b"cache-control" not in existing:
-                        headers.append((b"cache-control", b"no-store"))
+                if (
+                    scope.get("path", "").startswith(
+                        ("/ui", "/questions", "/proposals", "/documents")
+                    )
+                    and b"cache-control" not in existing
+                ):
+                    headers.append((b"cache-control", b"no-store"))
                 message = {**message, "headers": headers}
             await send(message)
 
@@ -135,5 +139,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(routes.router)
     app.include_router(pages.router)
-    app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
+    app.mount(
+        "/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static"
+    )
     return app

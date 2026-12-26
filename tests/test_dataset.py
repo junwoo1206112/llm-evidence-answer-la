@@ -101,9 +101,10 @@ def test_manifest_hashes_match_files_and_lock() -> None:
         assert hashlib.sha256(data).hexdigest() == meta["sha256"]
         assert len(data) == meta["bytes"]
     lock = load("eval_lock.json")
-    assert lock["manifest_sha256"] == hashlib.sha256(
-        (FIXTURES / "manifest.json").read_bytes()
-    ).hexdigest()
+    assert (
+        lock["manifest_sha256"]
+        == hashlib.sha256((FIXTURES / "manifest.json").read_bytes()).hexdigest()
+    )
     assert lock["gold_sha256"] == manifest["gold_sha256"]
     assert lock["prompt_sha256"] == manifest["prompt_sha256"]
     assert lock["thresholds"]["unauthorized_approved"] == {"op": "==", "value": 0}

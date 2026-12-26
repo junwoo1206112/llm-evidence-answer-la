@@ -86,9 +86,7 @@ class Settings:
             allow_remote_llm=_env_bool("ALLOW_REMOTE_LLM", False),
             remote_api_key=os.getenv("REMOTE_LLM_API_KEY", "").strip(),
             remote_model=os.getenv("REMOTE_LLM_MODEL", "").strip(),
-            remote_allowed_models=_env_list(
-                "REMOTE_ALLOWED_MODELS", DEFAULT_ALLOWED_REMOTE_MODELS
-            ),
+            remote_allowed_models=_env_list("REMOTE_ALLOWED_MODELS", DEFAULT_ALLOWED_REMOTE_MODELS),
             remote_api_base=os.getenv("REMOTE_API_BASE", "https://api.openai.com/v1").strip()
             or "https://api.openai.com/v1",
             remote_max_requests=_env_int("REMOTE_MAX_REQUESTS_PER_RUN", 0),
