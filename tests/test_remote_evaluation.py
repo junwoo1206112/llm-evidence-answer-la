@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import replace
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.evaluate_remote import run_remote_sample
+from app.evaluate_remote import load_local_env, run_remote_sample
 from app.main import create_app
 from app.services.providers.remote import TransportResponse
 
@@ -150,3 +151,19 @@ def test_remote_sample_rejects_changed_seed_before_call(settings: Settings) -> N
             transport=transport,
         )
     assert calls == []
+
+
+def test_explicit_local_env_file_is_data_not_shell(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("REMOTE_LLM_API_KEY", "")
+    monkeypatch.setenv("REMOTE_MAX_REQUESTS_PER_RUN", "")
+    config = tmp_path / ".env"
+    config.write_text(
+        "# local only\nREMOTE_LLM_API_KEY='synthetic-key; echo unsafe'\nREMOTE_MAX_REQUESTS_PER_RUN=2\n",
+        encoding="utf-8",
+    )
+    load_local_env(config)
+    assert os.environ["REMOTE_LLM_API_KEY"] == "synthetic-key; echo unsafe"
+    assert os.environ["REMOTE_MAX_REQUESTS_PER_RUN"] == "2"
+    config.write_text("REMOTE_LLM_API_KEY=synthetic\nUNEXPECTED=1\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="허용되지 않은"):
+        load_local_env(config)

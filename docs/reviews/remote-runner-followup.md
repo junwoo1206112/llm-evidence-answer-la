@@ -17,5 +17,8 @@
 ## 남은 조건
 
 - 현재 셸에는 `REMOTE_LLM_API_KEY`와 `REVIEW_TOKEN`이 없다. 실제 API 호출, 실제 제공자 가격 검증, 모델 품질 측정은 미실행이다.
+- 후속으로 `--env-file` 로컬 설정 경로를 추가했다. Git 제외 `.env`의 허용된 KEY=VALUE만 데이터로 읽고 셸 코드를 실행하지 않는지 합성 키 테스트로 확인한다.
+- 후속 검증: `python -m pytest -q --tb=short` 118개 수집·전체 통과, `ruff format --check .`, `ruff check .`, `git diff --check` 통과. 현재 `.env` 파일도 없으며 실제 호출은 여전히 미실행이다.
+- 실행 전 모델 확인: OpenAI의 `gpt-4.1-mini` 모델 문서는 현재 deprecated로 표시한다(https://developers.openai.com/api/docs/models/gpt-4.1-mini). 기본 허용 목록의 모델 ID가 실제 계정·API와 호환되는지, 가격과 요청 필드가 맞는지 재확인해야 한다. 이 기록은 실제 호출 증거가 아니다.
 - `openspec` CLI가 현재 셸 PATH에 없어 변경 후 strict 검증은 미실행이다.
 - 원격 소표본은 잠긴 전체 평가의 최소 분모를 충족하지 않으며 품질 관문은 N/A다. fixture와 지표를 합치지 않는다.

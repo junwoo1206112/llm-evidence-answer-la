@@ -153,6 +153,7 @@ docker compose down
   실제 비용을 불확실 비용으로 기록한 뒤 `PROVIDER_BUDGET_EXCEEDED` HOLD로 끝낸다.
 - 계약 상세: [docs/REMOTE_PROVIDER.md](docs/REMOTE_PROVIDER.md)
 - 원격 소표본 runner: `python -m app.evaluate_remote --run-id remote-<고유값> --case-id Q-17 --case-id Q-18 --price-source-url <실행 당일 확인한 제공자 가격 URL>`. `REVIEW_TOKEN`, 원격 활성화·키·모델, 요청·입력·출력·동시성·비용 상한과 가격 환경 변수가 모두 필요하다. 최대 요청 수가 선택 사례 수보다 작으면 시작 전에 거부한다. 소표본 결과의 품질 관문은 N/A이며 fixture와 별도 run에 저장한다.
+- 이 실행 환경에서는 `--env-file .env`로 Git 제외된 로컬 `KEY=VALUE` 설정 파일을 명시적으로 읽을 수 있다. `.env.example`의 변수 이름을 참고하고 실제 키는 `.env`에만 저장한다. 설정 파일은 셸 명령으로 실행되지 않으며 평가 산출물에도 키를 기록하지 않는다.
 
 ## 문서
 

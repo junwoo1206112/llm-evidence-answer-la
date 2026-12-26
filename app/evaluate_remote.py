@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 import re
 import sqlite3
@@ -22,6 +23,46 @@ from app.services.providers.remote import RemoteProvider, Transport
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+_ENV_FILE_KEYS = frozenset(
+    {
+        "REVIEW_TOKEN",
+        "ALLOW_REMOTE_LLM",
+        "REMOTE_LLM_API_KEY",
+        "REMOTE_LLM_MODEL",
+        "REMOTE_ALLOWED_MODELS",
+        "REMOTE_API_BASE",
+        "REMOTE_MAX_REQUESTS_PER_RUN",
+        "REMOTE_MAX_TOKENS_PER_REQUEST",
+        "REMOTE_MAX_INPUT_BYTES",
+        "REMOTE_MAX_CONCURRENT_REQUESTS",
+        "REMOTE_MAX_ESTIMATED_COST_USD",
+        "REMOTE_TIMEOUT_SECONDS",
+        "REMOTE_PRICE_INPUT_USD_PER_M",
+        "REMOTE_PRICE_OUTPUT_USD_PER_M",
+        "DATABASE_PATH",
+        "ARTIFACTS_DIR",
+    }
+)
+
+
+def load_local_env(path: Path) -> None:
+    """명시적으로 지정한 로컬 설정 파일을 데이터로 읽는다. 셸 코드 실행 없음."""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if "=" not in line:
+            raise ValueError("로컬 설정 파일에는 KEY=VALUE 형식만 허용합니다.")
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if key not in _ENV_FILE_KEYS:
+            raise ValueError(f"허용되지 않은 로컬 설정 키입니다: {key}")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {'"', "'"}:
+            value = value[1:-1]
+        os.environ[key] = value
 
 
 def _verify_seeded_sources(service, locked: dict[str, Any], case_ids: list[str]) -> None:
@@ -190,8 +231,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--case-id", action="append", required=True)
     parser.add_argument("--price-source-url", required=True)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--env-file", type=Path, help="Git에서 제외한 로컬 KEY=VALUE 설정 파일")
     args = parser.parse_args(argv)
     try:
+        if args.env_file is not None:
+            load_local_env(args.env_file)
         result = run_remote_sample(
             Settings.from_env(),
             run_id=args.run_id,
@@ -199,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
             price_source_url=args.price_source_url,
             report_path=args.report,
         )
-    except (ValueError, sqlite3.Error) as exc:
+    except (OSError, ValueError, sqlite3.Error) as exc:
         print(f"원격 평가 준비/저장 실패: {exc}", file=sys.stderr)
         return 2
     print(
