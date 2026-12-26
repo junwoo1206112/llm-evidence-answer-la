@@ -1,0 +1,196 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ detail.id }} · Evidence Answer Lab{% endblock %}
+{% block content %}
+<section class="doc-head">
+  <p class="eyebrow">
+    <a href="/">질문 목록</a> / <a href="/ui/questions/{{ question.id }}">{{ question.id }}</a> / <span class="mono">{{ detail.id }}</span>
+  </p>
+  <h1>{{ question.text }}</h1>
+  <p class="meta">
+    <span class="badge status-{{ detail.status }}">{{ detail.status|status_label }}</span>
+    <span>{{ detail.provider_mode }} · <span class="mono">{{ detail.model_id }} {{ detail.model_version }}</span></span>
+    <span class="mono">digest {{ detail.digest[:16] }}…</span>
+    <span>비용 ${{ "%.4f"|format(detail.estimated_cost_usd) }}</span>
+    <span>{{ detail.latency_ms }} ms</span>
+  </p>
+</section>
+
+{% if form_error %}<p class="alert error" role="alert">{{ form_error }}</p>{% endif %}
+{% if detail.digest_stale %}
+<p class="alert warn" role="alert">
+  질문·문서·제안이 생성 이후 바뀌어 현재 digest가 저장된 digest와 다릅니다. 이 제안은 판정할 수 없습니다.
+  질문 화면에서 새 제안을 생성하세요.
+</p>
+{% endif %}
+
+{% if detail.reasons %}
+<section class="panel">
+  <h2>게이트 사유 <span class="count">{{ detail.reasons|length }}</span></h2>
+  {% if general_reasons %}
+  <ul class="reasons">
+    {% for reason in general_reasons %}
+    <li><span class="code mono">{{ reason.code }}</span><p>{{ reason.message }}</p></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% else %}
+<p class="ok panel">게이트를 통과했습니다. 원문 일치는 사실성·관련성을 보장하지 않으므로 검토자가 주변 문단을 확인해야 합니다.</p>
+{% endif %}
+
+<section class="panel">
+  <h2>하위 질문별 판정</h2>
+  <table class="data-table">
+    <caption class="sr-only">질문 하위 항목별 지원 판정과 사유</caption>
+    <thead>
+      <tr><th scope="col">항목</th><th scope="col">내용</th><th scope="col">판정</th><th scope="col">사유</th></tr>
+    </thead>
+    <tbody>
+      {% for item in item_rows %}
+      <tr>
+        <td class="mono">{{ item.id }}</td>
+        <td>{{ item.text }}</td>
+        <td>
+          {% if item.verdict %}
+          <span class="badge verdict-{{ item.verdict }}">{{ item.verdict|verdict_label }}</span>
+          {% else %}
+          <span class="badge status-HOLD">판정 누락</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if item.verdict_reason %}<p>{{ item.verdict_reason }}</p>{% endif %}
+          {% for reason in item.reasons %}
+          <p><span class="code mono">{{ reason.code }}</span> {{ reason.message }}</p>
+          {% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>답변 문장과 출처 <span class="count">{{ sentences|length }}</span></h2>
+  {% if sentences %}
+  {% for sentence in sentences %}
+  <article class="sentence-card">
+    <div class="sentence-side">
+      <h3>문장 {{ sentence.index + 1 }}</h3>
+      <p class="sentence-text">{{ sentence.text or "(빈 문장)" }}</p>
+      <p class="hint">연결 항목: {{ sentence.subquestion_labels|join(" / ") or "없음" }}</p>
+    </div>
+    <div class="source-side">
+      {% if sentence.source %}
+      <p class="meta">
+        <strong>{{ sentence.source.id }} · {{ sentence.source.title }}</strong>
+        <span>인용 버전 v{{ sentence.source_version }} / 현재 v{{ sentence.source.version }}</span>
+        <span>적용일 {{ sentence.source.effective_date or "메타데이터 없음" }}</span>
+        <span class="mono">{{ sentence.start }}–{{ sentence.end }}</span>
+        <span class="badge {{ 'verdict-SUPPORTED' if sentence.span_valid else 'status-HOLD' }}">
+          {{ "span 일치" if sentence.span_valid else "span 불일치" }}
+        </span>
+      </p>
+      <p>인용: <code>{{ sentence.excerpt }}</code></p>
+      {% if sentence.context_html %}
+      <div class="context" aria-label="인용 주변 문단">{{ sentence.context_html }}</div>
+      {% else %}
+      <p class="alert warn">현재 문서 원문과 문자 범위·발췌가 일치하지 않아 주변 문단을 표시할 수 없습니다.</p>
+      {% endif %}
+      {% else %}
+      <p class="alert warn">출처 문서 <span class="mono">{{ sentence.source_version }}</span> 를 찾을 수 없습니다.</p>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+  {% else %}
+  <p class="muted">제안에 답변 문장이 없습니다.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>사람 판정</h2>
+  <p class="hint">
+    <strong>{{ detail.status|status_label }}</strong> 상태입니다. 판정에는 로컬 검토 토큰과 검토자 별칭·사유가 필요합니다.
+    <code>reviewer_alias</code>는 인증된 신원이 아니며, 로컬 검토 토큰도 개별 사용자 인증이 아닙니다.
+  </p>
+  {% if can_review %}
+  <form class="review-form" action="/ui/proposals/{{ detail.id }}/review" method="post">
+    <input type="hidden" name="proposal_digest" value="{{ detail.digest }}" />
+    <input type="hidden" name="idempotency_key" value="{{ fresh_idempotency_key }}" />
+    <label>판정
+      <select name="verdict" required>
+        <option value="APPROVE">승인 (APPROVE)</option>
+        <option value="REJECT">반려 (REJECT)</option>
+      </select>
+    </label>
+    <label>검토자 별칭
+      <input type="text" name="reviewer_alias" maxlength="40" required placeholder="reviewer-a" />
+    </label>
+    <label>사유
+      <textarea name="reason" maxlength="500" rows="2" required placeholder="주변 문단과 정책 버전을 대조한 결과"></textarea>
+    </label>
+    <label>로컬 검토 토큰
+      <input type="password" name="review_token" required autocomplete="off" placeholder="REVIEW_TOKEN 값" />
+    </label>
+    <div class="actions">
+      <button type="submit">판정 기록</button>
+    </div>
+  </form>
+  {% elif detail.status == "HOLD" %}
+  <p class="alert warn">
+    HOLD 제안은 직접 승인하거나 반려할 수 없습니다. <a href="/ui/questions/{{ question.id }}">질문 화면</a>에서
+    새 제안을 생성해 다시 검증하세요.
+  </p>
+  {% elif detail.status in ("APPROVED", "REJECTED") %}
+  <p class="hint">최종 판정이 완료되어 추가 판정은 허용되지 않습니다.</p>
+  {% elif detail.digest_stale %}
+  <p class="hint">digest가 오래되어 판정할 수 없습니다. 새 제안을 생성하세요.</p>
+  {% else %}
+  <p class="hint">현재 상태에서는 판정할 수 없습니다.</p>
+  {% endif %}
+</section>
+
+{% if detail.reviews %}
+<section class="panel">
+  <h2>판정 이력</h2>
+  <table class="data-table">
+    <caption class="sr-only">판정 이력</caption>
+    <thead>
+      <tr><th scope="col">시각</th><th scope="col">검토자 별칭</th><th scope="col">판정</th><th scope="col">사유</th><th scope="col">제안 digest</th></tr>
+    </thead>
+    <tbody>
+      {% for review in detail.reviews %}
+      <tr>
+        <td class="muted">{{ review.created_at }}</td>
+        <td>{{ review.reviewer_alias }}</td>
+        <td>{{ review.verdict|verdict_label }}</td>
+        <td>{{ review.reason }}</td>
+        <td class="mono">{{ review.proposal_digest[:16] }}…</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>감사 이력 <span class="hint">append-only · 시간순</span></h2>
+  <table class="data-table">
+    <caption class="sr-only">제안 감사 이력</caption>
+    <thead>
+      <tr><th scope="col">#</th><th scope="col">이벤트</th><th scope="col">행위자</th><th scope="col">시각</th><th scope="col">요약</th></tr>
+    </thead>
+    <tbody>
+      {% for event in events %}
+      <tr>
+        <td>{{ event.event_id }}</td>
+        <td>{{ event.event_type|event_label }}<span class="path mono">{{ event.event_type }}</span></td>
+        <td>{{ event.actor }}</td>
+        <td class="muted">{{ event.created_at }}</td>
+        <td><details><summary>payload</summary><pre class="json">{{ event.payload|json_pretty }}</pre></details></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

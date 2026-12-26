@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}평가 · Evidence Answer Lab{% endblock %}
+{% block content %}
+<section class="hero compact">
+  <p class="eyebrow">고정 데이터셋 평가</p>
+  <h1>fixture 계약 검증과 LLM 품질을 섞지 않습니다.</h1>
+  <p class="lede">
+    잠긴 평가셋의 사례별 원시 결과에서 지표를 재집계합니다. fixture 결과는 게이트·계약 검증이며
+    원격 LLM 성능이 아닙니다.
+  </p>
+</section>
+
+{% if not latest %}
+<section class="panel">
+  <h2>아직 평가 run이 없습니다</h2>
+  <p>다음 명령으로 잠긴 평가셋을 실행하세요.</p>
+  <pre class="cmd">python -m app.evaluate --report artifacts/evaluation_report.json</pre>
+</section>
+{% else %}
+{% set report = latest.report %}
+{% set manifest = latest.manifest %}
+<section class="panel">
+  <h2>{{ latest.run_id }}</h2>
+  <p class="hint mono">
+    mode={{ manifest.provider_mode }} · model={{ manifest.model_id }} {{ manifest.model_version }}
+    · dataset={{ manifest.dataset_version }} · dataset_sha={{ manifest.dataset_manifest_sha256[:16] }}…
+  </p>
+  <p>
+    <span class="badge status-{{ 'APPROVED' if report.passed else 'HOLD' }}">{{ "PASS" if report.passed else "NOT PASS" }}</span>
+    <span class="hint">이 결과는 fixture 계약 검증입니다. 실제 LLM 품질 수치가 아닙니다.</span>
+  </p>
+</section>
+
+<section class="panel">
+  <h2>지표</h2>
+  <table class="data-table">
+    <caption class="sr-only">잠긴 평가 지표와 분모</caption>
+    <thead>
+      <tr><th scope="col">지표</th><th scope="col" class="num">matched</th><th scope="col" class="num">total</th><th scope="col" class="num">값</th><th scope="col" class="num">문턱값</th></tr>
+    </thead>
+    <tbody>
+      {% for name, metric in report.metrics.items() %}
+      <tr>
+        <td class="mono">{{ name }}</td>
+        <td class="num">{{ metric.matched }}</td>
+        <td class="num">{{ metric.total }}</td>
+        <td class="num">{{ "N/A" if metric.value is none else ("%.3f"|format(metric.value)) }}</td>
+        <td class="num mono">{{ report.thresholds.get(name, "—") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>공개 사례와 한계</h2>
+  <p>평가 사례 {{ report.cases_summary.total }}건 · 기대 HOLD {{ report.cases_summary.expected_hold }} ·
+     기대 검토 대기 {{ report.cases_summary.expected_pending_review }} · 회귀 {{ report.regressions|length }}건</p>
+  {% if report.regressions %}
+  <ul class="reasons">
+    {% for item in report.regressions %}
+    <li><span class="code mono">{{ item.question_id }}</span> {{ item.expected_status }} → {{ item.actual_status }} ({{ item.expected_reason_codes|join(", ") or "없음" }} / {{ item.actual_reason_codes|join(", ") or "없음" }})</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <h3>대표 사례</h3>
+  <ul class="limitations">
+    {% for case in report.published_cases %}
+    <li><strong>{{ case.question_id }}</strong> [{{ case.case_type }}] {{ case.summary }}</li>
+    {% endfor %}
+  </ul>
+  <h3>한계</h3>
+  <ul class="limitations">
+    {% for item in report.limitations %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

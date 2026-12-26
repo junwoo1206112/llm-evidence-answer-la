@@ -225,6 +225,16 @@ class ReviewService:
                 items.append(question)
         return items
 
+    def proposals_for_question(self, question_id: str) -> list[dict[str, Any]]:
+        self.get_question(question_id)
+        with self.db.read() as connection:
+            rows = connection.execute(
+                "SELECT id, status, provider_mode, model_id, model_version, created_at "
+                "FROM proposals WHERE question_id = ? ORDER BY created_at DESC, id DESC",
+                (question_id,),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def create_question(self, payload: dict[str, Any]) -> dict[str, Any]:
         text = str(payload.get("text", "")).strip()
         subquestions = payload.get("subquestions") or []

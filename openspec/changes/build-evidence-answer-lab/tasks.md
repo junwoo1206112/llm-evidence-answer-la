@@ -21,10 +21,10 @@
 
 ## Phase 2 — 검토 화면
 
-- [ ] 질문 항목, 답변 문장, 전후 문단과 출처를 나란히 표시.
-- [ ] 검토자·사유 필수, 승인/반려, 사건 순서 감사 화면.
-- [ ] HOLD 사유와 새 제안 경로, 문장↔출처 범위·전후 문단·문서 버전/적용일·상충 사유 표시. 별칭의 신원 한계 표시.
-- [ ] 키보드·모바일 화면과 오류 메시지 확인. 별칭 인증의 한계 표시.
+- [x] 질문 항목, 답변 문장, 전후 문단과 출처를 나란히 표시. (`app/templates/proposal.html`, `tests/test_ui.py::test_question_page_shows_candidates_and_creates_proposal`)
+- [x] 검토자·사유 필수, 승인/반려, 사건 순서 감사 화면. (`tests/test_ui.py::test_ui_review_flow_requires_token_and_records_audit`)
+- [x] HOLD 사유와 새 제안 경로, 문장↔출처 범위·전후 문단·문서 버전/적용일·상충 사유 표시. 별칭의 신원 한계 표시. (`tests/test_ui.py::test_hold_proposal_page_shows_item_reasons_and_no_review_form`, `test_digest_mismatch_and_span_mismatch_are_visible`)
+- [ ] 키보드·모바일 화면과 오류 메시지 확인. 별칭 인증의 한계 표시. (오류 메시지·구조·CSS는 자동 테스트 완료. 실제 브라우저 키보드·모바일 실기기 수동 확인은 아직 수행하지 않음 — `docs/reviews/phase-2.md`)
 
 ## Phase 3 — 원격 LLM 선택 모드
 

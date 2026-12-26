@@ -1,0 +1,100 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ question.id }} · Evidence Answer Lab{% endblock %}
+{% block content %}
+<section class="doc-head">
+  <p class="eyebrow"><a href="/">질문 목록</a> / <span class="mono">{{ question.id }}</span></p>
+  <h1>{{ question.text }}</h1>
+  <p class="meta">
+    <span class="badge">{{ question.group }}</span>
+    <span class="badge">{{ "평가" if question.split == "eval" else ("개발" if question.split == "dev" else question.split) }}</span>
+    <span class="badge">{{ question.case_type }}</span>
+  </p>
+</section>
+
+{% if error %}<p class="alert error" role="alert">{{ error }}</p>{% endif %}
+
+<section class="panel">
+  <h2>하위 질문 <span class="count">{{ question.subquestions|length }}</span></h2>
+  <ol class="subquestions">
+    {% for sub in question.subquestions %}
+    <li><span class="mono">{{ sub.id }}</span> {{ sub.text }}</li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="panel">
+  <h2>검색 후보 문서 <span class="count">{{ candidates|length }}</span></h2>
+  <p class="hint">키워드 겹침으로 찾은 후보입니다. 검색되지 않았다고 문서가 없는 것은 아닙니다.</p>
+  {% if candidates %}
+  <table class="data-table">
+    <caption class="sr-only">키워드 검색 후보 문서</caption>
+    <thead>
+      <tr>
+        <th scope="col">문서</th>
+        <th scope="col">버전</th>
+        <th scope="col">적용일</th>
+        <th scope="col" class="num">점수</th>
+        <th scope="col">일치 토큰</th>
+        <th scope="col">발췌</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in candidates %}
+      <tr>
+        <td><span class="mono">{{ item.document_id }}</span> {{ item.title }}</td>
+        <td>v{{ item.version }}</td>
+        <td>{{ item.effective_date or "메타데이터 없음" }}</td>
+        <td class="num">{{ item.score }}</td>
+        <td class="mono">{{ item.matched_tokens|join(", ") }}</td>
+        <td>{{ item.snippet }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="alert warn" role="status">검색 후보가 없습니다. 문서 범위 밖 질문일 수 있으므로 답변을 만들지 말고 <code>UNSUPPORTED</code>/<code>UNCERTAIN</code>으로 두세요.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>새 제안 생성</h2>
+  <p class="hint">
+    이 화면의 기본 provider는 <strong>fixture</strong>이며 외부 LLM·네트워크를 호출하지 않습니다.
+    HOLD 제안이 나오면 사유를 확인한 뒤 새 제안을 다시 생성해 재검증합니다.
+  </p>
+  <form class="inline-form" action="/ui/questions/{{ question.id }}/proposal" method="post">
+    <button type="submit">fixture 제안 생성</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>제안 이력 <span class="count">{{ proposals|length }}</span></h2>
+  {% if proposals %}
+  <table class="data-table">
+    <caption class="sr-only">이 질문의 제안 이력</caption>
+    <thead>
+      <tr>
+        <th scope="col">제안</th>
+        <th scope="col">상태</th>
+        <th scope="col">provider</th>
+        <th scope="col">모델</th>
+        <th scope="col">생성 시각</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for proposal in proposals %}
+      <tr>
+        <td class="mono"><a href="/ui/proposals/{{ proposal.id }}">{{ proposal.id }}</a></td>
+        <td><span class="badge status-{{ proposal.status }}">{{ proposal.status|status_label }}</span></td>
+        <td>{{ proposal.provider_mode }}</td>
+        <td class="mono">{{ proposal.model_id }} · {{ proposal.model_version }}</td>
+        <td class="muted">{{ proposal.created_at }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">아직 제안이 없습니다.</p>
+  {% endif %}
+</section>
+{% endblock %}

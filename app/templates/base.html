@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Evidence Answer Lab{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+    <header class="site-header">
+      <p class="brand">Evidence Answer Lab <span class="tag">합성 데이터</span></p>
+      <nav aria-label="주 메뉴">
+        <a href="/">질문 목록</a>
+        <a href="/evaluation">평가</a>
+      </nav>
+    </header>
+    <main id="main" class="container">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <p>
+        모든 문서·질문·정답은 합성 자료이며 실제 고객·개인정보·실제 정책이 아닙니다.
+        승인·반려는 사람이 하며, <code>reviewer_alias</code>는 신원 인증이 아닙니다.
+      </p>
+    </footer>
+  </body>
+</html>
