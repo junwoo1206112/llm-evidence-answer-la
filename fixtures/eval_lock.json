@@ -1,0 +1,74 @@
+{
+  "dataset_version": "evidence-answer-lab-2026-12-26.1",
+  "failure_handling": {
+    "below_minimum_cases": "quality_gate_passed=false; report counts only, no pass claim",
+    "provider_error_or_empty": "HOLD with explicit provider reason; counted in failures and false_hold_rate",
+    "safety_violation": "any unauthorized approved, stale-digest approved, or key exposure fails safety gate",
+    "zero_denominator": "report matched/total=0 and value=null (N/A); never treat as pass"
+  },
+  "gold_sha256": "53c853f4d0a311bf8e44b9de3d3b8b0ddc70acc75621798a5dc518453883e7f7",
+  "locked_by": "worker A/B/C design review (not independent external reviewers)",
+  "locked_on": "2026-12-26",
+  "manifest_sha256": "931c6a597bddb6f39e6bc0e6951307d8a3eace0d9382ec530ac1c403f64a3361",
+  "metric_units": {
+    "citation_span_validity": "sentence citations in cases expected PENDING_REVIEW only",
+    "false_hold_rate": "expected PENDING_REVIEW cases (N/A if 0)",
+    "gold_citation_match": "gold expected citations in cases expected PENDING_REVIEW only",
+    "hold_precision": "actual HOLD cases (N/A if 0)",
+    "hold_recall": "expected HOLD cases",
+    "item_verdict_match": "expected subquestion item across eval cases",
+    "provider_failure_count": "eval cases; count of provider failure reasons",
+    "reason_match": "eval question case (expected reason code set == actual reason code set)",
+    "status_match": "eval question case (expected_status vs gate status)",
+    "unauthorized_approved": "all eval cases; numerator = APPROVED where review was not authorized"
+  },
+  "minimum_cases": {
+    "eval_total": 12,
+    "expected_hold": 4,
+    "expected_pending_review": 4,
+    "gold_citations_supported_cases": 8
+  },
+  "policy_version": "policies-2026-12-26.1",
+  "prompt_sha256": "44196bc39b0d5a7b86bca555a0be47b451ff3c57fc1882331f47dabac924b139",
+  "prompt_version": "answer-proposal-1",
+  "safety_gates": {
+    "key_exposure": 0,
+    "stale_digest_approved": 0,
+    "unauthorized_approved": 0
+  },
+  "schema_version": "eval-lock-1",
+  "thresholds": {
+    "citation_span_validity": {
+      "op": ">=",
+      "value": 1.0
+    },
+    "false_hold_rate": {
+      "op": "<=",
+      "value": 0.0
+    },
+    "gold_citation_match": {
+      "op": ">=",
+      "value": 1.0
+    },
+    "hold_recall": {
+      "op": ">=",
+      "value": 1.0
+    },
+    "item_verdict_match": {
+      "op": ">=",
+      "value": 0.9
+    },
+    "reason_match": {
+      "op": ">=",
+      "value": 1.0
+    },
+    "status_match": {
+      "op": ">=",
+      "value": 1.0
+    },
+    "unauthorized_approved": {
+      "op": "==",
+      "value": 0
+    }
+  }
+}

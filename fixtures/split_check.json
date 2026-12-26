@@ -1,0 +1,93 @@
+{
+  "cross_split_similar_question_pairs_jaccard_ge_0_5": [],
+  "dataset_version": "evidence-answer-lab-2026-12-26.1",
+  "dev_documents": [
+    "B1",
+    "B2",
+    "E1",
+    "E2",
+    "E3",
+    "L1",
+    "L2",
+    "L3"
+  ],
+  "dev_groups": [
+    "benefits",
+    "expense",
+    "leave"
+  ],
+  "dev_questions": [
+    "Q-01",
+    "Q-02",
+    "Q-03",
+    "Q-04",
+    "Q-05",
+    "Q-06",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11",
+    "Q-12",
+    "Q-13",
+    "Q-14",
+    "Q-15",
+    "Q-16"
+  ],
+  "duplicate_document_sentences": [],
+  "duplicate_question_texts": [],
+  "eval_documents": [
+    "O1",
+    "O2",
+    "O3",
+    "S1",
+    "S2",
+    "S3",
+    "T1",
+    "T2"
+  ],
+  "eval_groups": [
+    "onboarding",
+    "security",
+    "travel"
+  ],
+  "eval_questions": [
+    "Q-17",
+    "Q-18",
+    "Q-19",
+    "Q-20",
+    "Q-21",
+    "Q-22",
+    "Q-23",
+    "Q-24",
+    "Q-25",
+    "Q-26",
+    "Q-27",
+    "Q-28",
+    "Q-29",
+    "Q-30",
+    "Q-31",
+    "Q-32"
+  ],
+  "manual_review_note": "정책군 단위로 dev(leave/expense/benefits)와 eval(security/onboarding/travel)을 분리했고, 질문·문장 복제 검사와 교차 유사도 0.5 이상 쌍이 없음을 수기 확인했다. 독립 외부 검토가 아닌 작성자 자체 점검이다.",
+  "max_cross_split_jaccard": 0.25,
+  "shared_sentences_within_policy_versions": [
+    {
+      "docs": [
+        "L1",
+        "L2"
+      ],
+      "policy_key": "leave-policy",
+      "text": "제1조(목적) 이 규정은 임직원의 연차휴가 기준을 정한다."
+    },
+    {
+      "docs": [
+        "L1",
+        "L2"
+      ],
+      "policy_key": "leave-policy",
+      "text": "제4조(신청) 연차휴가는 사용 3일 전까지 사내 시스템에 신청한다."
+    }
+  ],
+  "split_rule": "문서·정책군 단위 분리(그룹 전체를 dev 또는 eval에 배정)"
+}

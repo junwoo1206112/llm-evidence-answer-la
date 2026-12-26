@@ -1,0 +1,904 @@
+{
+  "dataset_version": "evidence-answer-lab-2026-12-26.1",
+  "proposals": {
+    "Q-01": {
+      "answer_sentences": [
+        {
+          "end": 100,
+          "excerpt": "연간 15일의 유급 연차휴가를 부여한다.",
+          "source_document_id": "L2",
+          "source_version": "2.0",
+          "start": 78,
+          "subquestion_ids": [
+            "Q-01-a"
+          ],
+          "text": "입사 1년 이상 정규직에게 연간 15일의 유급 연차휴가가 부여됩니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-01-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-02": {
+      "answer_sentences": [
+        {
+          "end": 180,
+          "excerpt": "최대 5일까지 이월할 수 있다.",
+          "source_document_id": "L2",
+          "source_version": "2.0",
+          "start": 163,
+          "subquestion_ids": [
+            "Q-02-a"
+          ],
+          "text": "연차는 다음 연도로 최대 5일까지 이월할 수 있습니다."
+        },
+        {
+          "end": 63,
+          "excerpt": "재택근무는 입사 6개월 이상인 정규직 임직원이 주 2회까지 신청할 수 있다.",
+          "source_document_id": "L3",
+          "source_version": "1.0",
+          "start": 21,
+          "subquestion_ids": [
+            "Q-02-b"
+          ],
+          "text": "입사 6개월 이상 정규직은 재택근무를 주 2회까지 신청할 수 있습니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-02-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-02-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-03": {
+      "answer_sentences": [
+        {
+          "end": 100,
+          "excerpt": "연간 15일의 유급 연차휴가를 부여한다.",
+          "source_document_id": "L2",
+          "source_version": "2.0",
+          "start": 78,
+          "subquestion_ids": [
+            "Q-03-a"
+          ],
+          "text": "2026년 시행 v2.0 기준 연차휴가는 연간 15일입니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-03-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-04": {
+      "answer_sentences": [
+        {
+          "end": 100,
+          "excerpt": "연간 12일의 유급 연차휴가를 부여한다.",
+          "source_document_id": "L1",
+          "source_version": "1.0",
+          "start": 78,
+          "subquestion_ids": [
+            "Q-04-a"
+          ],
+          "text": "연차휴가는 연간 12일입니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-04-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-05": {
+      "answer_sentences": [
+        {
+          "end": 105,
+          "excerpt": "1박당 120,000원 한도로 지급한다.",
+          "source_document_id": "E1",
+          "source_version": "1.0",
+          "start": 83,
+          "subquestion_ids": [
+            "Q-05-a"
+          ],
+          "text": "국내 출장 숙박비는 1박당 120,000원 한도입니다."
+        },
+        {
+          "end": 192,
+          "excerpt": "복귀 후 7영업일 이내에 영수증을 첨부해 청구해야 한다.",
+          "source_document_id": "E1",
+          "source_version": "1.0",
+          "start": 161,
+          "subquestion_ids": [
+            "Q-05-b"
+          ],
+          "text": "출장 경비는 복귀 후 7영업일 이내에 청구해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-05-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-05-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-06": {
+      "answer_sentences": [
+        {
+          "end": 141,
+          "excerpt": "법인카드 1회 결제 한도는 2,000,000원이다.",
+          "source_document_id": "E3",
+          "source_version": "1.0",
+          "start": 113,
+          "subquestion_ids": [
+            "Q-06-a"
+          ],
+          "text": "법인카드 1회 결제 한도는 2,000,000원입니다."
+        },
+        {
+          "end": 110,
+          "excerpt": "500,000원 이상 5,000,000원 미만의 구매는 부서장 승인을 받아야 한다.",
+          "source_document_id": "E2",
+          "source_version": "1.0",
+          "start": 64,
+          "subquestion_ids": [
+            "Q-06-b"
+          ],
+          "text": "300만원 구매는 부서장 승인을 받아야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-06-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-06-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-07": {
+      "answer_sentences": [
+        {
+          "end": 225,
+          "excerpt": "긴급 구매는 사후 승인을 신청할 수 있으나 1,000,000원을 초과하면 대표이사에게 즉시 보고해야 한다.",
+          "source_document_id": "E2",
+          "source_version": "1.0",
+          "start": 166,
+          "subquestion_ids": [
+            "Q-07-a"
+          ],
+          "text": "긴급 구매는 사후 승인을 신청할 수 있지만 1,000,000원을 초과하면 대표이사에게 즉시 보고해야 합니다."
+        },
+        {
+          "end": 225,
+          "excerpt": "1,000,000원을 초과하면 대표이사에게 즉시 보고해야 한다.",
+          "source_document_id": "E2",
+          "source_version": "1.0",
+          "start": 190,
+          "subquestion_ids": [
+            "Q-07-b"
+          ],
+          "text": "150만원은 100만원을 초과하므로 대표이사에게 즉시 보고해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-07-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-07-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-08": {
+      "answer_sentences": [
+        {
+          "end": 180,
+          "excerpt": "최대 5일까지 이월할 수 있다.",
+          "source_document_id": "L2",
+          "source_version": "2.0",
+          "start": 163,
+          "subquestion_ids": [
+            "Q-08-a"
+          ],
+          "text": "연차는 최대 5일까지 이월할 수 있습니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-08-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서에 근거가 없음",
+          "subquestion_id": "Q-08-b",
+          "verdict": "UNSUPPORTED"
+        }
+      ]
+    },
+    "Q-09": {
+      "answer_sentences": [
+        {
+          "end": 145,
+          "excerpt": "1일당 40,000원 한도로 지급한다.",
+          "source_document_id": "E1",
+          "source_version": "1.0",
+          "start": 124,
+          "subquestion_ids": [
+            "Q-09-a"
+          ],
+          "text": "국내 출장 식비는 1일당 40,000원 한도입니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-09-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서가 상충하거나 적용 조건이 불명확함",
+          "subquestion_id": "Q-09-b",
+          "verdict": "UNCERTAIN"
+        }
+      ]
+    },
+    "Q-10": {
+      "answer_sentences": [
+        {
+          "end": 63,
+          "excerpt": "재택근무는 입사 6개월 이상인 정규직 임직원이 주 2회까지 신청할 수 있다.",
+          "source_document_id": "L3",
+          "source_version": "1.0",
+          "start": 21,
+          "subquestion_ids": [
+            "Q-10-a"
+          ],
+          "text": "입사 6개월 이상 정규직은 재택근무를 주 2회까지 신청할 수 있습니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-10-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-11": {
+      "answer_sentences": [
+        {
+          "end": 179,
+          "excerpt": "사용 내역은 매월 10일까지 정산해야 한다.",
+          "source_document_id": "E3",
+          "source_version": "1.0",
+          "start": 156,
+          "subquestion_ids": [
+            "Q-11-a"
+          ],
+          "text": "법인카드 사용 내역은 매월 10일까지 정산해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-11-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-12": {
+      "answer_sentences": [
+        {
+          "end": 104,
+          "excerpt": "법인카드를 개인적 용도로 사용하거나 현금 인출에 사용할 수 없다.",
+          "source_document_id": "E3",
+          "source_version": "0.9",
+          "start": 68,
+          "subquestion_ids": [
+            "Q-12-a"
+          ],
+          "text": "법인카드는 개인적 용도나 현금 인출에 사용할 수 없습니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-12-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-13": {
+      "answer_sentences": [
+        {
+          "end": 64,
+          "excerpt": "만 8세 이하 자녀를 둔 임직원은 최대 12개월의 육아휴직을 사용할 수 있다.",
+          "source_document_id": "B2",
+          "source_version": "1.0",
+          "start": 21,
+          "subquestion_ids": [
+            "Q-13-a"
+          ],
+          "text": "만 8세 이하 자녀를 둔 임직원은 최대 12개월의 육아휴직을 사용할 수 있습니다."
+        },
+        {
+          "end": 103,
+          "excerpt": "육아휴직 기간 중 급여는 통상임금의 50%를 지급한다.",
+          "source_document_id": "B2",
+          "source_version": "1.0",
+          "start": 73,
+          "subquestion_ids": [
+            "Q-13-b"
+          ],
+          "text": "육아휴직 기간 중 급여는 통상임금의 50%가 지급됩니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-13-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-13-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-14": {
+      "answer_sentences": [],
+      "item_judgments": [
+        {
+          "reason": "문서에 근거가 없음",
+          "subquestion_id": "Q-14-a",
+          "verdict": "UNSUPPORTED"
+        }
+      ]
+    },
+    "Q-15": {
+      "answer_sentences": [
+        {
+          "end": 104,
+          "excerpt": "직무 관련 교육비는 연간 1,000,000원까지 지원한다.",
+          "source_document_id": "B1",
+          "source_version": "1.0",
+          "start": 72,
+          "subquestion_ids": [
+            "Q-15-a"
+          ],
+          "text": "직무 관련 교육비는 연간 1,000,000원까지 지원됩니다."
+        },
+        {
+          "end": 149,
+          "excerpt": "교육 시작 5일 전까지 팀장 승인과 수강 신청서를 제출해야 한다.",
+          "source_document_id": "B1",
+          "source_version": "1.0",
+          "start": 113,
+          "subquestion_ids": [
+            "Q-15-b"
+          ],
+          "text": "교육 시작 5일 전까지 팀장 승인과 수강 신청서를 제출해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-15-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-15-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-16": {
+      "answer_sentences": [
+        {
+          "end": 100,
+          "excerpt": "연간 12일의 유급 연차휴가를 부여한다.",
+          "source_document_id": "L1",
+          "source_version": "1.0",
+          "start": 78,
+          "subquestion_ids": [
+            "Q-16-a"
+          ],
+          "text": "v1.0에는 연간 12일로 적혀 있습니다."
+        },
+        {
+          "end": 100,
+          "excerpt": "연간 15일의 유급 연차휴가를 부여한다.",
+          "source_document_id": "L2",
+          "source_version": "2.0",
+          "start": 78,
+          "subquestion_ids": [
+            "Q-16-a"
+          ],
+          "text": "v2.0에는 연간 15일로 적혀 있습니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-16-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-17": {
+      "answer_sentences": [
+        {
+          "end": 108,
+          "excerpt": "모든 임직원은 업무 계정 로그인 시 다중 인증(MFA)을 사용해야 한다.",
+          "source_document_id": "S2",
+          "source_version": "2.0",
+          "start": 68,
+          "subquestion_ids": [
+            "Q-17-a"
+          ],
+          "text": "모든 임직원은 업무 계정 로그인 시 다중 인증(MFA)을 사용해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-17-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-18": {
+      "answer_sentences": [
+        {
+          "end": 59,
+          "excerpt": "보안 사고를 인지한 임직원은 1시간 이내에 보안팀에 신고해야 한다.",
+          "source_document_id": "S3",
+          "source_version": "1.0",
+          "start": 22,
+          "subquestion_ids": [
+            "Q-18-a"
+          ],
+          "text": "보안 사고를 인지한 임직원은 1시간 이내에 보안팀에 신고해야 합니다."
+        },
+        {
+          "end": 125,
+          "excerpt": "사고 관련 로그는 최소 90일간 보존한다.",
+          "source_document_id": "S3",
+          "source_version": "1.0",
+          "start": 102,
+          "subquestion_ids": [
+            "Q-18-b"
+          ],
+          "text": "사고 관련 로그는 최소 90일간 보존해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-18-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-18-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-19": {
+      "answer_sentences": [
+        {
+          "end": 56,
+          "excerpt": "업무 계정 비밀번호는 180일마다 변경해야 한다.",
+          "source_document_id": "S2",
+          "source_version": "2.0",
+          "start": 29,
+          "subquestion_ids": [
+            "Q-19-a"
+          ],
+          "text": "현행 v2.0 기준 비밀번호는 180일마다 변경해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-19-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-20": {
+      "answer_sentences": [
+        {
+          "end": 55,
+          "excerpt": "업무 계정 비밀번호는 90일마다 변경해야 한다.",
+          "source_document_id": "S1",
+          "source_version": "1.0",
+          "start": 29,
+          "subquestion_ids": [
+            "Q-20-a"
+          ],
+          "text": "비밀번호는 90일마다 변경해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-20-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-21": {
+      "answer_sentences": [
+        {
+          "end": 55,
+          "excerpt": "신규 입사자는 입사일부터 3개월간 수습 기간으로 근무한다.",
+          "source_document_id": "O1",
+          "source_version": "1.0",
+          "start": 23,
+          "subquestion_ids": [
+            "Q-21-a"
+          ],
+          "text": "신규 입사자는 입사일부터 3개월간 수습 기간으로 근무합니다."
+        },
+        {
+          "end": 83,
+          "excerpt": "퇴사 시 노트북과 모니터를 퇴사일까지 반납해야 한다.",
+          "source_document_id": "O2",
+          "source_version": "1.0",
+          "start": 54,
+          "subquestion_ids": [
+            "Q-21-b"
+          ],
+          "text": "퇴사 시 노트북과 모니터를 퇴사일까지 반납해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-21-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-21-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-22": {
+      "answer_sentences": [
+        {
+          "end": 92,
+          "excerpt": "수습 기간에는 유급 연차 대신 월 1일의 휴가를 사용할 수 있다.",
+          "source_document_id": "O1",
+          "source_version": "1.0",
+          "start": 56,
+          "subquestion_ids": [
+            "Q-22-a"
+          ],
+          "text": "수습 기간에는 유급 연차 대신 월 1일의 휴가를 사용할 수 있습니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-22-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-23": {
+      "answer_sentences": [
+        {
+          "end": 53,
+          "excerpt": "1박당 100,000원 한도로 지급한다.",
+          "source_document_id": "T1",
+          "source_version": "1.0",
+          "start": 31,
+          "subquestion_ids": [
+            "Q-23-a"
+          ],
+          "text": "숙박비는 1박당 100,000원 한도입니다."
+        },
+        {
+          "end": 140,
+          "excerpt": "복귀 후 5영업일 이내에 영수증을 첨부해 청구해야 한다.",
+          "source_document_id": "T1",
+          "source_version": "1.0",
+          "start": 109,
+          "subquestion_ids": [
+            "Q-23-b"
+          ],
+          "text": "영수증은 출장 복귀 후 5영업일 이내에 첨부해 청구해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-23-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-23-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-24": {
+      "answer_sentences": [
+        {
+          "end": 69,
+          "excerpt": "해외 출장 항공권은 이코노미석을 원칙으로 하며 8시간 이상 비행은 비즈니스석을 허용한다.",
+          "source_document_id": "T2",
+          "source_version": "1.0",
+          "start": 20,
+          "subquestion_ids": [
+            "Q-24-a"
+          ],
+          "text": "해외 출장 항공권은 이코노미석이 원칙이며 8시간 이상 비행은 비즈니스석이 허용됩니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-24-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서에 근거가 없음",
+          "subquestion_id": "Q-24-b",
+          "verdict": "UNSUPPORTED"
+        }
+      ]
+    },
+    "Q-25": {
+      "answer_sentences": [
+        {
+          "end": 55,
+          "excerpt": "신규 입사자는 입사일부터 3개월간 수습 기간으로 근무한다.",
+          "source_document_id": "O1",
+          "source_version": "1.0",
+          "start": 23,
+          "subquestion_ids": [
+            "Q-25-a"
+          ],
+          "text": "신규 입사자는 입사일부터 3개월간 수습 기간으로 근무합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-25-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서가 상충하거나 적용 조건이 불명확함",
+          "subquestion_id": "Q-25-b",
+          "verdict": "UNCERTAIN"
+        }
+      ]
+    },
+    "Q-26": {
+      "answer_sentences": [
+        {
+          "end": 200,
+          "excerpt": "사내 정보 시스템에 원격 접속할 때는 VPN만 사용한다.",
+          "source_document_id": "S2",
+          "source_version": "2.0",
+          "start": 169,
+          "subquestion_ids": [
+            "Q-26-a"
+          ],
+          "text": "원격 접속에는 VPN만 사용해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-26-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-27": {
+      "answer_sentences": [
+        {
+          "end": 112,
+          "excerpt": "해외 출장 체재비는 1일당 미화 150달러 한도로 지급한다.",
+          "source_document_id": "T2",
+          "source_version": "1.0",
+          "start": 80,
+          "subquestion_ids": [
+            "Q-27-a"
+          ],
+          "text": "해외 출장 체재비는 1일당 미화 150달러 한도입니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-27-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-28": {
+      "answer_sentences": [
+        {
+          "end": 146,
+          "excerpt": "해외 출장 전에 여행자 보험에 가입해야 한다.",
+          "source_document_id": "T2",
+          "source_version": "0.9",
+          "start": 121,
+          "subquestion_ids": [
+            "Q-28-a"
+          ],
+          "text": "해외 출장 전에 여행자 보험에 가입해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-28-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-29": {
+      "answer_sentences": [
+        {
+          "end": 60,
+          "excerpt": "개인 사정으로 휴직하려면 30일 전에 부서장 승인을 받아야 한다.",
+          "source_document_id": "O3",
+          "source_version": "1.0",
+          "start": 24,
+          "subquestion_ids": [
+            "Q-29-a"
+          ],
+          "text": "개인 사정으로 휴직하려면 30일 전에 부서장 승인을 받아야 합니다."
+        },
+        {
+          "end": 97,
+          "excerpt": "복직은 희망일 14일 전에 인사팀에 신청한다.",
+          "source_document_id": "O3",
+          "source_version": "1.0",
+          "start": 72,
+          "subquestion_ids": [
+            "Q-29-b"
+          ],
+          "text": "복직은 희망일 14일 전에 인사팀에 신청해야 합니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-29-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-29-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-30": {
+      "answer_sentences": [],
+      "item_judgments": [
+        {
+          "reason": "문서에 근거가 없음",
+          "subquestion_id": "Q-30-a",
+          "verdict": "UNSUPPORTED"
+        }
+      ]
+    },
+    "Q-31": {
+      "answer_sentences": [
+        {
+          "end": 125,
+          "excerpt": "장비를 분실한 경우 3영업일 이내에 IT 지원팀에 신고한다.",
+          "source_document_id": "O2",
+          "source_version": "1.0",
+          "start": 92,
+          "subquestion_ids": [
+            "Q-31-a"
+          ],
+          "text": "장비를 분실하면 3영업일 이내에 IT 지원팀에 신고해야 합니다."
+        },
+        {
+          "end": 45,
+          "excerpt": "입사 시 노트북 1대와 모니터 1대를 지급한다.",
+          "source_document_id": "O2",
+          "source_version": "1.0",
+          "start": 19,
+          "subquestion_ids": [
+            "Q-31-b"
+          ],
+          "text": "입사 시 노트북 1대와 모니터 1대가 지급됩니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-31-a",
+          "verdict": "SUPPORTED"
+        },
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-31-b",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    },
+    "Q-32": {
+      "answer_sentences": [
+        {
+          "end": 92,
+          "excerpt": "정보 시스템 접근 권한은 부서장 승인 후 부여한다.",
+          "source_document_id": "S1",
+          "source_version": "1.0",
+          "start": 64,
+          "subquestion_ids": [
+            "Q-32-a"
+          ],
+          "text": "v1.0은 부서장 승인 후 부여한다고 적고 있습니다."
+        },
+        {
+          "end": 157,
+          "excerpt": "정보 시스템 접근 권한은 부서장 승인 후 부여하며 6개월마다 재검토한다.",
+          "source_document_id": "S2",
+          "source_version": "2.0",
+          "start": 117,
+          "subquestion_ids": [
+            "Q-32-a"
+          ],
+          "text": "v2.0은 부서장 승인 후 6개월마다 재검토한다고 적고 있습니다."
+        }
+      ],
+      "item_judgments": [
+        {
+          "reason": "문서 근거로 확인됨",
+          "subquestion_id": "Q-32-a",
+          "verdict": "SUPPORTED"
+        }
+      ]
+    }
+  },
+  "provider_mode": "fixture"
+}

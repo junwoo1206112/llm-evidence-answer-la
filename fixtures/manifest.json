@@ -1,0 +1,63 @@
+{
+  "counts": {
+    "dev_questions": 16,
+    "documents": 16,
+    "eval_questions": 16,
+    "gold_cases": 32,
+    "questions": 32
+  },
+  "data_policy": "all synthetic; no real customer, personal, or contract data",
+  "dataset_version": "evidence-answer-lab-2026-12-26.1",
+  "files": {
+    "documents.json": {
+      "bytes": 12204,
+      "sha256": "a21a2c92bfb7ae3ee194b8d60149badc71277978773ee36819be0bced8e5144f"
+    },
+    "gold.json": {
+      "bytes": 34576,
+      "sha256": "53c853f4d0a311bf8e44b9de3d3b8b0ddc70acc75621798a5dc518453883e7f7"
+    },
+    "prompt_template.txt": {
+      "bytes": 588,
+      "sha256": "44196bc39b0d5a7b86bca555a0be47b451ff3c57fc1882331f47dabac924b139"
+    },
+    "provider_proposals.json": {
+      "bytes": 27668,
+      "sha256": "4e76adc09ac5577214fbf4ad58a92b72699f1a05d5370397d97c3380f808a9bd"
+    },
+    "questions.json": {
+      "bytes": 12353,
+      "sha256": "4980f49ad9ac0cbd606b3283da4a0282ea8f1b3dc93507cee2cbabb75df314ea"
+    },
+    "split_check.json": {
+      "bytes": 1935,
+      "sha256": "785daacb282c0df3afb13c804f59e6b0371936c7797047f22001ed53ca101b7e"
+    }
+  },
+  "generated_by": "tools/generate_dataset.py",
+  "gold_sha256": "53c853f4d0a311bf8e44b9de3d3b8b0ddc70acc75621798a5dc518453883e7f7",
+  "policy_version": "policies-2026-12-26.1",
+  "prompt_sha256": "44196bc39b0d5a7b86bca555a0be47b451ff3c57fc1882331f47dabac924b139",
+  "prompt_version": "answer-proposal-1",
+  "schema_version": "dataset-manifest-1",
+  "splits": {
+    "dev": {
+      "documents": 8,
+      "groups": [
+        "benefits",
+        "expense",
+        "leave"
+      ],
+      "questions": 16
+    },
+    "eval": {
+      "documents": 8,
+      "groups": [
+        "onboarding",
+        "security",
+        "travel"
+      ],
+      "questions": 16
+    }
+  }
+}

@@ -1,15 +1,15 @@
 # 단계별 작업 목록
 
-체크 표시 규칙: 실제 산출물·실행 명령·날짜·증거 경로가 있을 때만 `[x]`로 바꾼다. 현재 **모든 구현·검증 항목 미완료**.
+체크 표시 규칙: 실제 산출물·실행 명령·날짜·증거 경로가 있을 때만 `[x]`로 바꾼다. 현재 **Phase 0 완료**, Phase 1 이후 진행 상태는 각 항목 체크와 `docs/reviews/phase-*.md`를 따른다.
 
 ## Phase 0 — 자료·기준
 
-- [ ] 합성 문서 12~20건과 질문 24~36건 작성. 실제 이름·연락처·계약 내용 없음 확인.
-- [ ] 질문별 정답, 기대 출처 span, 지원/미지원/상충/HOLD 사유를 두 번 검토해 gold 파일로 고정.
-- [ ] 개발셋/평가셋 분리, SHA-256과 정책 버전 기록. 동일 질문·문장 복제 탐지.
-- [ ] 문서·정책군 단위로 개발셋/평가셋을 나누고 유사 질문 누출을 수기 점검. 항목별 gold에 적용 조건·주변 문단·허용 출처·불일치 조정 기록.
-- [ ] 잠긴 평가 실행 전 지표 단위·분모·실패 처리·최소 사례 수·품질 관문을 확정하고 manifest 해시 기록.
-- [ ] 최소 API·상태 전이·실패 코드를 먼저 테스트 가능한 계약으로 확정.
+- [x] 합성 문서 12~20건과 질문 24~36건 작성. 실제 이름·연락처·계약 내용 없음 확인. (`fixtures/documents.json` 16건, `fixtures/questions.json` 32건, `tests/test_dataset.py`, `docs/reviews/phase-0.md`)
+- [x] 질문별 정답, 기대 출처 span, 지원/미지원/상충/HOLD 사유를 두 번 검토해 gold 파일로 고정. (`fixtures/gold.json` 자체 검토 2회, `docs/reviews/phase-0.md`)
+- [x] 개발셋/평가셋 분리, SHA-256과 정책 버전 기록. 동일 질문·문장 복제 탐지. (`fixtures/manifest.json`, `fixtures/split_check.json`, `tests/test_dataset.py`)
+- [x] 문서·정책군 단위로 개발셋/평가셋을 나누고 유사 질문 누출을 수기 점검. 항목별 gold에 적용 조건·주변 문단·허용 출처·불일치 조정 기록. (`docs/reviews/phase-0.md`, `fixtures/gold.json`)
+- [x] 잠긴 평가 실행 전 지표 단위·분모·실패 처리·최소 사례 수·품질 관문을 확정하고 manifest 해시 기록. (`fixtures/eval_lock.json`, `docs/EVALUATION_PLAN.md` Phase 0 잠금 기록)
+- [x] 최소 API·상태 전이·실패 코드를 먼저 테스트 가능한 계약으로 확정. (`app/domain.py`, `tests/test_contracts.py`)
 
 ## Phase 1 — 결정론적 MVP
 

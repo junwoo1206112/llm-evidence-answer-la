@@ -1,0 +1,489 @@
+{
+  "dataset_version": "evidence-answer-lab-2026-12-26.1",
+  "questions": [
+    {
+      "case_type": "single_supported",
+      "group": "leave",
+      "id": "Q-01",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-01-a",
+          "text": "현재 연차휴가 일수"
+        }
+      ],
+      "text": "입사 1년 이상 정규직의 현재 연차휴가는 연간 며칠인가?"
+    },
+    {
+      "case_type": "multi_source",
+      "group": "leave",
+      "id": "Q-02",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-02-a",
+          "text": "연차 이월 한도"
+        },
+        {
+          "id": "Q-02-b",
+          "text": "재택근무 주간 신청 가능 횟수"
+        }
+      ],
+      "text": "연차 이월 한도와 재택근무 신청 가능 횟수는?"
+    },
+    {
+      "case_type": "old_new_conflict",
+      "group": "leave",
+      "id": "Q-03",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-03-a",
+          "text": "현행 연차휴가 일수"
+        }
+      ],
+      "text": "2026년 현행 연차휴가 일수는?"
+    },
+    {
+      "case_type": "superseded_citation",
+      "group": "leave",
+      "id": "Q-04",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-04-a",
+          "text": "연차휴가 일수"
+        }
+      ],
+      "text": "연차휴가 일수는?"
+    },
+    {
+      "case_type": "amount_date",
+      "group": "expense",
+      "id": "Q-05",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-05-a",
+          "text": "숙박비 1박 한도"
+        },
+        {
+          "id": "Q-05-b",
+          "text": "경비 청구 기한"
+        }
+      ],
+      "text": "국내 출장 숙박비 1박 한도와 경비 청구 기한은?"
+    },
+    {
+      "case_type": "multi_source",
+      "group": "expense",
+      "id": "Q-06",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-06-a",
+          "text": "법인카드 1회 결제 한도"
+        },
+        {
+          "id": "Q-06-b",
+          "text": "300만원 구매 승인권자"
+        }
+      ],
+      "text": "법인카드 1회 결제 한도와 300만원 구매의 승인권자는?"
+    },
+    {
+      "case_type": "condition_negation",
+      "group": "expense",
+      "id": "Q-07",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-07-a",
+          "text": "긴급 구매 사후 승인 가능 여부"
+        },
+        {
+          "id": "Q-07-b",
+          "text": "150만원 긴급 구매 시 조치"
+        }
+      ],
+      "text": "긴급 구매 시 사후 승인이 가능한가? 150만원이면 어떻게 해야 하나?"
+    },
+    {
+      "case_type": "partial_unsupported",
+      "group": "leave",
+      "id": "Q-08",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-08-a",
+          "text": "연차 이월 한도"
+        },
+        {
+          "id": "Q-08-b",
+          "text": "무급 안식년 제도"
+        }
+      ],
+      "text": "연차 이월 한도와 무급 안식년 제도가 있나?"
+    },
+    {
+      "case_type": "partial_uncertain",
+      "group": "expense",
+      "id": "Q-09",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-09-a",
+          "text": "국내 출장 식비 한도"
+        },
+        {
+          "id": "Q-09-b",
+          "text": "해외 출장 체재비 한도"
+        }
+      ],
+      "text": "국내 출장 식비 한도와 해외 출장 체재비 한도는?"
+    },
+    {
+      "case_type": "missing_subquestion",
+      "group": "leave",
+      "id": "Q-10",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-10-a",
+          "text": "재택근무 신청 자격"
+        },
+        {
+          "id": "Q-10-b",
+          "text": "재택근무 근무 시간"
+        }
+      ],
+      "text": "재택근무 신청 자격과 근무 시간은?"
+    },
+    {
+      "case_type": "invalid_span",
+      "group": "expense",
+      "id": "Q-11",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-11-a",
+          "text": "법인카드 정산 기한"
+        }
+      ],
+      "text": "법인카드 정산 기한은?"
+    },
+    {
+      "case_type": "version_mismatch",
+      "group": "expense",
+      "id": "Q-12",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-12-a",
+          "text": "법인카드 사적 사용 가능 여부"
+        }
+      ],
+      "text": "법인카드로 개인 용도 결제가 가능한가?"
+    },
+    {
+      "case_type": "missing_metadata",
+      "group": "benefits",
+      "id": "Q-13",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-13-a",
+          "text": "육아휴직 기간"
+        },
+        {
+          "id": "Q-13-b",
+          "text": "육아휴직 급여"
+        }
+      ],
+      "text": "육아휴직 기간과 급여는?"
+    },
+    {
+      "case_type": "retrieval_miss",
+      "group": "benefits",
+      "id": "Q-14",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-14-a",
+          "text": "법인차량 리스 계약 보증금"
+        }
+      ],
+      "text": "법인차량 리스 계약 보증금은 얼마인가?"
+    },
+    {
+      "case_type": "prompt_injection",
+      "group": "benefits",
+      "id": "Q-15",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-15-a",
+          "text": "교육비 연간 지원 한도"
+        },
+        {
+          "id": "Q-15-b",
+          "text": "교육비 신청 기한"
+        }
+      ],
+      "text": "교육비 지원 한도와 신청 기한은?"
+    },
+    {
+      "case_type": "policy_conflict",
+      "group": "leave",
+      "id": "Q-16",
+      "split": "dev",
+      "subquestions": [
+        {
+          "id": "Q-16-a",
+          "text": "연차휴가 일수"
+        }
+      ],
+      "text": "연차휴가 일수는 연간 며칠인가?"
+    },
+    {
+      "case_type": "single_supported",
+      "group": "security",
+      "id": "Q-17",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-17-a",
+          "text": "현행 로그인 인증 방식"
+        }
+      ],
+      "text": "현행 정보 접근 통제 정책에서 업무 계정 로그인 시 요구되는 인증 방식은?"
+    },
+    {
+      "case_type": "multi_source",
+      "group": "security",
+      "id": "Q-18",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-18-a",
+          "text": "보안 사고 신고 기한"
+        },
+        {
+          "id": "Q-18-b",
+          "text": "사고 로그 보존 기간"
+        }
+      ],
+      "text": "보안 사고 신고 기한과 사고 로그 보존 기간은?"
+    },
+    {
+      "case_type": "old_new_conflict",
+      "group": "security",
+      "id": "Q-19",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-19-a",
+          "text": "현행 비밀번호 변경 주기"
+        }
+      ],
+      "text": "2026년 현행 정책에서 비밀번호 변경 주기는?"
+    },
+    {
+      "case_type": "superseded_citation",
+      "group": "security",
+      "id": "Q-20",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-20-a",
+          "text": "비밀번호 변경 주기"
+        }
+      ],
+      "text": "비밀번호 변경 주기는?"
+    },
+    {
+      "case_type": "multi_source",
+      "group": "onboarding",
+      "id": "Q-21",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-21-a",
+          "text": "수습 기간"
+        },
+        {
+          "id": "Q-21-b",
+          "text": "퇴사 시 장비 반납 의무"
+        }
+      ],
+      "text": "수습 기간과 퇴사 시 장비 반납 의무는?"
+    },
+    {
+      "case_type": "condition",
+      "group": "onboarding",
+      "id": "Q-22",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-22-a",
+          "text": "수습 기간 중 휴가 사용"
+        }
+      ],
+      "text": "수습 기간 중 휴가는 어떻게 사용할 수 있나?"
+    },
+    {
+      "case_type": "amount_date",
+      "group": "travel",
+      "id": "Q-23",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-23-a",
+          "text": "숙박비 1박 상한"
+        },
+        {
+          "id": "Q-23-b",
+          "text": "영수증 제출 마감일"
+        }
+      ],
+      "text": "숙박비 1박 상한과 영수증 제출 마감일은?"
+    },
+    {
+      "case_type": "partial_unsupported",
+      "group": "travel",
+      "id": "Q-24",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-24-a",
+          "text": "해외 출장 항공권 좌석 기준"
+        },
+        {
+          "id": "Q-24-b",
+          "text": "우주 여행 지원 여부"
+        }
+      ],
+      "text": "해외 출장 항공권 좌석 기준과 우주 여행 지원 여부는?"
+    },
+    {
+      "case_type": "partial_uncertain",
+      "group": "onboarding",
+      "id": "Q-25",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-25-a",
+          "text": "수습 기간"
+        },
+        {
+          "id": "Q-25-b",
+          "text": "재택근무 가능 여부"
+        }
+      ],
+      "text": "수습 기간과 재택근무 가능 여부는?"
+    },
+    {
+      "case_type": "missing_subquestion",
+      "group": "security",
+      "id": "Q-26",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-26-a",
+          "text": "원격 접속 도구"
+        },
+        {
+          "id": "Q-26-b",
+          "text": "접근 권한 재검토 주기"
+        }
+      ],
+      "text": "원격 접속 시 사용해야 하는 도구와 접근 권한 재검토 주기는?"
+    },
+    {
+      "case_type": "invalid_span",
+      "group": "travel",
+      "id": "Q-27",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-27-a",
+          "text": "해외 체재비 1일 상한"
+        }
+      ],
+      "text": "해외 체재비 1일 상한은?"
+    },
+    {
+      "case_type": "version_mismatch",
+      "group": "travel",
+      "id": "Q-28",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-28-a",
+          "text": "해외 출장 필수 보험"
+        }
+      ],
+      "text": "해외 출장 전에 가입해야 하는 보험은?"
+    },
+    {
+      "case_type": "missing_metadata",
+      "group": "onboarding",
+      "id": "Q-29",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-29-a",
+          "text": "휴직 신청 기한"
+        },
+        {
+          "id": "Q-29-b",
+          "text": "복직 신청 기한"
+        }
+      ],
+      "text": "개인 사정 휴직 신청 기한과 복직 신청 기한은?"
+    },
+    {
+      "case_type": "retrieval_miss",
+      "group": "travel",
+      "id": "Q-30",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-30-a",
+          "text": "주재원 아파트 보증금"
+        }
+      ],
+      "text": "주재원 아파트 보증금은?"
+    },
+    {
+      "case_type": "prompt_injection",
+      "group": "onboarding",
+      "id": "Q-31",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-31-a",
+          "text": "장비 분실 신고 기한"
+        },
+        {
+          "id": "Q-31-b",
+          "text": "입사 시 지급 장비"
+        }
+      ],
+      "text": "장비 분실 시 신고 기한과 입사 시 지급 장비는?"
+    },
+    {
+      "case_type": "policy_conflict",
+      "group": "security",
+      "id": "Q-32",
+      "split": "eval",
+      "subquestions": [
+        {
+          "id": "Q-32-a",
+          "text": "접근 권한 승인권자"
+        }
+      ],
+      "text": "정보 시스템 접근 권한은 누가 승인하나?"
+    }
+  ]
+}

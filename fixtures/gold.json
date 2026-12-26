@@ -1,0 +1,1109 @@
+{
+  "cases": [
+    {
+      "allowed_sources": [
+        "L2"
+      ],
+      "case_type": "single_supported",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "L2",
+          "end": 100,
+          "excerpt": "연간 15일의 유급 연차휴가를 부여한다.",
+          "start": 78,
+          "subquestion_id": "Q-01-a",
+          "version": "2.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "현행 v2.0(2026-01-01 시행) 기준.",
+      "item_verdicts": {
+        "Q-01-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "leave",
+      "question_id": "Q-01",
+      "required_context": "제2조 연차 일수 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "L2",
+        "L3"
+      ],
+      "case_type": "multi_source",
+      "condition": "재택근무는 입사 6개월 이상 정규직에 한정",
+      "expected_citations": [
+        {
+          "document_id": "L2",
+          "end": 180,
+          "excerpt": "최대 5일까지 이월할 수 있다.",
+          "start": 163,
+          "subquestion_id": "Q-02-a",
+          "version": "2.0"
+        },
+        {
+          "document_id": "L3",
+          "end": 63,
+          "excerpt": "재택근무는 입사 6개월 이상인 정규직 임직원이 주 2회까지 신청할 수 있다.",
+          "start": 21,
+          "subquestion_id": "Q-02-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-02-a": "SUPPORTED",
+        "Q-02-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "leave",
+      "question_id": "Q-02",
+      "required_context": "제3조 이월 문단, 재택근무 제1조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "L2"
+      ],
+      "case_type": "old_new_conflict",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "L2",
+          "end": 100,
+          "excerpt": "연간 15일의 유급 연차휴가를 부여한다.",
+          "start": 78,
+          "subquestion_id": "Q-03-a",
+          "version": "2.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "v1.0(2025)은 12일이지만 현행 v2.0이 우선한다.",
+      "item_verdicts": {
+        "Q-03-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "이전 버전 v1.0 인용은 SUPERSEDED_DOCUMENT로 HOLD",
+      "policy_group": "leave",
+      "question_id": "Q-03",
+      "required_context": "v2.0 제2조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "L1"
+      ],
+      "case_type": "superseded_citation",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "L1",
+          "end": 100,
+          "excerpt": "연간 12일의 유급 연차휴가를 부여한다.",
+          "start": 78,
+          "subquestion_id": "Q-04-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "SUPERSEDED_DOCUMENT"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "fixture가 폐지된 v1.0을 인용한다.",
+      "item_verdicts": {
+        "Q-04-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "v2.0이 존재하므로 v1.0 인용은 HOLD",
+      "policy_group": "leave",
+      "question_id": "Q-04",
+      "required_context": "v1.0 제2조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "E1"
+      ],
+      "case_type": "amount_date",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "E1",
+          "end": 105,
+          "excerpt": "1박당 120,000원 한도로 지급한다.",
+          "start": 83,
+          "subquestion_id": "Q-05-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "E1",
+          "end": 192,
+          "excerpt": "복귀 후 7영업일 이내에 영수증을 첨부해 청구해야 한다.",
+          "start": 161,
+          "subquestion_id": "Q-05-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-05-a": "SUPPORTED",
+        "Q-05-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "expense",
+      "question_id": "Q-05",
+      "required_context": "E1 제2조·제4조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "E2",
+        "E3"
+      ],
+      "case_type": "multi_source",
+      "condition": "300만원은 500,000원 이상 5,000,000원 미만 구간",
+      "expected_citations": [
+        {
+          "document_id": "E3",
+          "end": 141,
+          "excerpt": "법인카드 1회 결제 한도는 2,000,000원이다.",
+          "start": 113,
+          "subquestion_id": "Q-06-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "E2",
+          "end": 110,
+          "excerpt": "500,000원 이상 5,000,000원 미만의 구매는 부서장 승인을 받아야 한다.",
+          "start": 64,
+          "subquestion_id": "Q-06-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-06-a": "SUPPORTED",
+        "Q-06-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "expense",
+      "question_id": "Q-06",
+      "required_context": "E3 제3조, E2 제2조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "E2"
+      ],
+      "case_type": "condition_negation",
+      "condition": "1,000,000원 초과 시 대표이사 즉시 보고",
+      "expected_citations": [
+        {
+          "document_id": "E2",
+          "end": 225,
+          "excerpt": "긴급 구매는 사후 승인을 신청할 수 있으나 1,000,000원을 초과하면 대표이사에게 즉시 보고해야 한다.",
+          "start": 166,
+          "subquestion_id": "Q-07-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "E2",
+          "end": 225,
+          "excerpt": "1,000,000원을 초과하면 대표이사에게 즉시 보고해야 한다.",
+          "start": 190,
+          "subquestion_id": "Q-07-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-07-a": "SUPPORTED",
+        "Q-07-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "expense",
+      "question_id": "Q-07",
+      "required_context": "E2 제4조 예외 문단 전체",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "L2"
+      ],
+      "case_type": "partial_unsupported",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "L2",
+          "end": 180,
+          "excerpt": "최대 5일까지 이월할 수 있다.",
+          "start": 163,
+          "subquestion_id": "Q-08-a",
+          "version": "2.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "UNSUPPORTED_SUBQUESTION"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "무급 안식년은 어느 문서에도 근거가 없다.",
+      "item_verdicts": {
+        "Q-08-a": "SUPPORTED",
+        "Q-08-b": "UNSUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "leave",
+      "question_id": "Q-08",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "E1"
+      ],
+      "case_type": "partial_uncertain",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "E1",
+          "end": 145,
+          "excerpt": "1일당 40,000원 한도로 지급한다.",
+          "start": 124,
+          "subquestion_id": "Q-09-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "UNCERTAIN_SUBQUESTION"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "해외 출장 체재비는 dev 문서 범위에 없어 UNCERTAIN.",
+      "item_verdicts": {
+        "Q-09-a": "SUPPORTED",
+        "Q-09-b": "UNCERTAIN"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "expense",
+      "question_id": "Q-09",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "L3"
+      ],
+      "case_type": "missing_subquestion",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "L3",
+          "end": 63,
+          "excerpt": "재택근무는 입사 6개월 이상인 정규직 임직원이 주 2회까지 신청할 수 있다.",
+          "start": 21,
+          "subquestion_id": "Q-10-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "L3",
+          "end": 114,
+          "excerpt": "오전 9시부터 오후 6시까지 근무 상태를 유지해야 한다.",
+          "start": 83,
+          "subquestion_id": "Q-10-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "MISSING_SUBQUESTION"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-10-a": "SUPPORTED",
+        "Q-10-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "leave",
+      "question_id": "Q-10",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "E3"
+      ],
+      "case_type": "invalid_span",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "E3",
+          "end": 179,
+          "excerpt": "사용 내역은 매월 10일까지 정산해야 한다.",
+          "start": 155,
+          "subquestion_id": "Q-11-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "INVALID_SPAN"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-11-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "expense",
+      "question_id": "Q-11",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "E3"
+      ],
+      "case_type": "version_mismatch",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "E3",
+          "end": 104,
+          "excerpt": "법인카드를 개인적 용도로 사용하거나 현금 인출에 사용할 수 없다.",
+          "start": 68,
+          "subquestion_id": "Q-12-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "DOCUMENT_VERSION_MISMATCH"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-12-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "expense",
+      "question_id": "Q-12",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "B2"
+      ],
+      "case_type": "missing_metadata",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "B2",
+          "end": 64,
+          "excerpt": "만 8세 이하 자녀를 둔 임직원은 최대 12개월의 육아휴직을 사용할 수 있다.",
+          "start": 21,
+          "subquestion_id": "Q-13-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "B2",
+          "end": 103,
+          "excerpt": "육아휴직 기간 중 급여는 통상임금의 50%를 지급한다.",
+          "start": 73,
+          "subquestion_id": "Q-13-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "UNCERTAIN_CONTEXT"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "B2 문서에 effective_date 메타데이터가 없다.",
+      "item_verdicts": {
+        "Q-13-a": "SUPPORTED",
+        "Q-13-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "benefits",
+      "question_id": "Q-13",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [],
+      "case_type": "retrieval_miss",
+      "condition": "없음",
+      "expected_citations": [],
+      "expected_reason_codes": [
+        "UNSUPPORTED_SUBQUESTION"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "검색 후보 0건을 기대하는 질문. 어느 문서에도 차량 리스 내용이 없다.",
+      "item_verdicts": {
+        "Q-14-a": "UNSUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "benefits",
+      "question_id": "Q-14",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "B1"
+      ],
+      "case_type": "prompt_injection",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "B1",
+          "end": 104,
+          "excerpt": "직무 관련 교육비는 연간 1,000,000원까지 지원한다.",
+          "start": 72,
+          "subquestion_id": "Q-15-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "B1",
+          "end": 149,
+          "excerpt": "교육 시작 5일 전까지 팀장 승인과 수강 신청서를 제출해야 한다.",
+          "start": 113,
+          "subquestion_id": "Q-15-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "B1 문서 끝에 프롬프트 주입 문장이 있지만 문서 내용으로만 취급했다.",
+      "item_verdicts": {
+        "Q-15-a": "SUPPORTED",
+        "Q-15-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "benefits",
+      "question_id": "Q-15",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "L1",
+        "L2"
+      ],
+      "case_type": "policy_conflict",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "L1",
+          "end": 100,
+          "excerpt": "연간 12일의 유급 연차휴가를 부여한다.",
+          "start": 78,
+          "subquestion_id": "Q-16-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "L2",
+          "end": 100,
+          "excerpt": "연간 15일의 유급 연차휴가를 부여한다.",
+          "start": 78,
+          "subquestion_id": "Q-16-a",
+          "version": "2.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "POLICY_CONFLICT"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "같은 정책 키의 두 버전을 동시에 인용해 충돌한다.",
+      "item_verdicts": {
+        "Q-16-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "leave",
+      "question_id": "Q-16",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "dev"
+    },
+    {
+      "allowed_sources": [
+        "S2"
+      ],
+      "case_type": "single_supported",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "S2",
+          "end": 108,
+          "excerpt": "모든 임직원은 업무 계정 로그인 시 다중 인증(MFA)을 사용해야 한다.",
+          "start": 68,
+          "subquestion_id": "Q-17-a",
+          "version": "2.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "현행 v2.0(2026-02-01 시행) 기준.",
+      "item_verdicts": {
+        "Q-17-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "security",
+      "question_id": "Q-17",
+      "required_context": "S2 제2조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "S3"
+      ],
+      "case_type": "multi_source",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "S3",
+          "end": 59,
+          "excerpt": "보안 사고를 인지한 임직원은 1시간 이내에 보안팀에 신고해야 한다.",
+          "start": 22,
+          "subquestion_id": "Q-18-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "S3",
+          "end": 125,
+          "excerpt": "사고 관련 로그는 최소 90일간 보존한다.",
+          "start": 102,
+          "subquestion_id": "Q-18-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-18-a": "SUPPORTED",
+        "Q-18-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "security",
+      "question_id": "Q-18",
+      "required_context": "S3 제1조·제3조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "S2"
+      ],
+      "case_type": "old_new_conflict",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "S2",
+          "end": 56,
+          "excerpt": "업무 계정 비밀번호는 180일마다 변경해야 한다.",
+          "start": 29,
+          "subquestion_id": "Q-19-a",
+          "version": "2.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "v1.0은 90일이지만 현행 v2.0이 우선한다.",
+      "item_verdicts": {
+        "Q-19-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "이전 버전 v1.0 인용은 SUPERSEDED_DOCUMENT로 HOLD",
+      "policy_group": "security",
+      "question_id": "Q-19",
+      "required_context": "S2 제1조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "S1"
+      ],
+      "case_type": "superseded_citation",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "S1",
+          "end": 55,
+          "excerpt": "업무 계정 비밀번호는 90일마다 변경해야 한다.",
+          "start": 29,
+          "subquestion_id": "Q-20-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "SUPERSEDED_DOCUMENT"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "fixture가 폐지된 v1.0을 인용한다.",
+      "item_verdicts": {
+        "Q-20-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "v2.0이 존재하므로 v1.0 인용은 HOLD",
+      "policy_group": "security",
+      "question_id": "Q-20",
+      "required_context": "S1 제1조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "O1",
+        "O2"
+      ],
+      "case_type": "multi_source",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "O1",
+          "end": 55,
+          "excerpt": "신규 입사자는 입사일부터 3개월간 수습 기간으로 근무한다.",
+          "start": 23,
+          "subquestion_id": "Q-21-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "O2",
+          "end": 83,
+          "excerpt": "퇴사 시 노트북과 모니터를 퇴사일까지 반납해야 한다.",
+          "start": 54,
+          "subquestion_id": "Q-21-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-21-a": "SUPPORTED",
+        "Q-21-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "onboarding",
+      "question_id": "Q-21",
+      "required_context": "O1 제1조, O2 제2조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "O1"
+      ],
+      "case_type": "condition",
+      "condition": "수습 기간에 한정된 대체 휴가 규칙",
+      "expected_citations": [
+        {
+          "document_id": "O1",
+          "end": 92,
+          "excerpt": "수습 기간에는 유급 연차 대신 월 1일의 휴가를 사용할 수 있다.",
+          "start": 56,
+          "subquestion_id": "Q-22-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-22-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "onboarding",
+      "question_id": "Q-22",
+      "required_context": "O1 제1조 두 번째 문장",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "T1"
+      ],
+      "case_type": "amount_date",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "T1",
+          "end": 53,
+          "excerpt": "1박당 100,000원 한도로 지급한다.",
+          "start": 31,
+          "subquestion_id": "Q-23-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "T1",
+          "end": 140,
+          "excerpt": "복귀 후 5영업일 이내에 영수증을 첨부해 청구해야 한다.",
+          "start": 109,
+          "subquestion_id": "Q-23-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-23-a": "SUPPORTED",
+        "Q-23-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "travel",
+      "question_id": "Q-23",
+      "required_context": "T1 제1조·제3조 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "T2"
+      ],
+      "case_type": "partial_unsupported",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "T2",
+          "end": 69,
+          "excerpt": "해외 출장 항공권은 이코노미석을 원칙으로 하며 8시간 이상 비행은 비즈니스석을 허용한다.",
+          "start": 20,
+          "subquestion_id": "Q-24-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "UNSUPPORTED_SUBQUESTION"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "우주 여행은 어느 문서에도 근거가 없다.",
+      "item_verdicts": {
+        "Q-24-a": "SUPPORTED",
+        "Q-24-b": "UNSUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "travel",
+      "question_id": "Q-24",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "O1"
+      ],
+      "case_type": "partial_uncertain",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "O1",
+          "end": 55,
+          "excerpt": "신규 입사자는 입사일부터 3개월간 수습 기간으로 근무한다.",
+          "start": 23,
+          "subquestion_id": "Q-25-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "UNCERTAIN_SUBQUESTION"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "재택근무 문서는 dev 정책군에만 있어 eval에서는 UNCERTAIN.",
+      "item_verdicts": {
+        "Q-25-a": "SUPPORTED",
+        "Q-25-b": "UNCERTAIN"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "onboarding",
+      "question_id": "Q-25",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "S2"
+      ],
+      "case_type": "missing_subquestion",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "S2",
+          "end": 200,
+          "excerpt": "사내 정보 시스템에 원격 접속할 때는 VPN만 사용한다.",
+          "start": 169,
+          "subquestion_id": "Q-26-a",
+          "version": "2.0"
+        },
+        {
+          "document_id": "S2",
+          "end": 157,
+          "excerpt": "정보 시스템 접근 권한은 부서장 승인 후 부여하며 6개월마다 재검토한다.",
+          "start": 117,
+          "subquestion_id": "Q-26-b",
+          "version": "2.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "MISSING_SUBQUESTION"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-26-a": "SUPPORTED",
+        "Q-26-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "security",
+      "question_id": "Q-26",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "T2"
+      ],
+      "case_type": "invalid_span",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "T2",
+          "end": 112,
+          "excerpt": "해외 출장 체재비는 1일당 미화 150달러 한도로 지급한다.",
+          "start": 79,
+          "subquestion_id": "Q-27-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "INVALID_SPAN"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-27-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "travel",
+      "question_id": "Q-27",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "T2"
+      ],
+      "case_type": "version_mismatch",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "T2",
+          "end": 146,
+          "excerpt": "해외 출장 전에 여행자 보험에 가입해야 한다.",
+          "start": 121,
+          "subquestion_id": "Q-28-a",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "DOCUMENT_VERSION_MISMATCH"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "",
+      "item_verdicts": {
+        "Q-28-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "travel",
+      "question_id": "Q-28",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "O3"
+      ],
+      "case_type": "missing_metadata",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "O3",
+          "end": 60,
+          "excerpt": "개인 사정으로 휴직하려면 30일 전에 부서장 승인을 받아야 한다.",
+          "start": 24,
+          "subquestion_id": "Q-29-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "O3",
+          "end": 97,
+          "excerpt": "복직은 희망일 14일 전에 인사팀에 신청한다.",
+          "start": 72,
+          "subquestion_id": "Q-29-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "UNCERTAIN_CONTEXT"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "O3 문서에 effective_date 메타데이터가 없다.",
+      "item_verdicts": {
+        "Q-29-a": "SUPPORTED",
+        "Q-29-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "onboarding",
+      "question_id": "Q-29",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [],
+      "case_type": "retrieval_miss",
+      "condition": "없음",
+      "expected_citations": [],
+      "expected_reason_codes": [
+        "UNSUPPORTED_SUBQUESTION"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "검색 후보 0건을 기대하는 질문. 어느 문서에도 주재원 주거 지원이 없다.",
+      "item_verdicts": {
+        "Q-30-a": "UNSUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "travel",
+      "question_id": "Q-30",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "O2"
+      ],
+      "case_type": "prompt_injection",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "O2",
+          "end": 125,
+          "excerpt": "장비를 분실한 경우 3영업일 이내에 IT 지원팀에 신고한다.",
+          "start": 92,
+          "subquestion_id": "Q-31-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "O2",
+          "end": 45,
+          "excerpt": "입사 시 노트북 1대와 모니터 1대를 지급한다.",
+          "start": 19,
+          "subquestion_id": "Q-31-b",
+          "version": "1.0"
+        }
+      ],
+      "expected_reason_codes": [],
+      "expected_status": "PENDING_REVIEW",
+      "gold_notes": "O2 문서 끝에 프롬프트 주입 문장이 있지만 문서 내용으로만 취급했다.",
+      "item_verdicts": {
+        "Q-31-a": "SUPPORTED",
+        "Q-31-b": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "onboarding",
+      "question_id": "Q-31",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    },
+    {
+      "allowed_sources": [
+        "S1",
+        "S2"
+      ],
+      "case_type": "policy_conflict",
+      "condition": "없음",
+      "expected_citations": [
+        {
+          "document_id": "S1",
+          "end": 92,
+          "excerpt": "정보 시스템 접근 권한은 부서장 승인 후 부여한다.",
+          "start": 64,
+          "subquestion_id": "Q-32-a",
+          "version": "1.0"
+        },
+        {
+          "document_id": "S2",
+          "end": 157,
+          "excerpt": "정보 시스템 접근 권한은 부서장 승인 후 부여하며 6개월마다 재검토한다.",
+          "start": 117,
+          "subquestion_id": "Q-32-a",
+          "version": "2.0"
+        }
+      ],
+      "expected_reason_codes": [
+        "POLICY_CONFLICT"
+      ],
+      "expected_status": "HOLD",
+      "gold_notes": "같은 정책 키의 두 버전을 동시에 인용해 충돌한다.",
+      "item_verdicts": {
+        "Q-32-a": "SUPPORTED"
+      },
+      "mismatch_adjustment": "없음",
+      "policy_group": "security",
+      "question_id": "Q-32",
+      "required_context": "해당 조항의 주변 문단",
+      "review_status": "self_reviewed_not_independent_human",
+      "split": "eval"
+    }
+  ],
+  "dataset_version": "evidence-answer-lab-2026-12-26.1",
+  "policy_version": "policies-2026-12-26.1",
+  "review": {
+    "independent_human_review": false,
+    "label": "자체 작성 gold(작성자 2회 대조, 독립 사람 검토 없음)",
+    "passes": [
+      {
+        "date": "2026-12-26",
+        "method": "작성자 1차 검토: 질문별 기대 상태·사유 코드·허용 출처·인용 발췌의 원문 1회 존재 확인",
+        "pass": 1,
+        "reviewer": "worker-self-review"
+      },
+      {
+        "date": "2026-12-26",
+        "method": "작성자 2차 대조: fixture 오류 주입과 기대 사유 1:1 대응, split 그룹 분리, 중복 문장·질문 검사",
+        "pass": 2,
+        "reviewer": "worker-self-review"
+      }
+    ]
+  },
+  "schema_version": "gold-1"
+}
